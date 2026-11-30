@@ -4,8 +4,25 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed (breaking)
+
+- The bundled `ja`, `th`, `zh_hans` and `zh_hant` models are now the ones in
+  BudouX v0.10.4; they were the ones in BudouX v0.6.3. BudouX retrained all
+  four, so `Parser::japanese_parser()` and the other constructors can split the
+  same sentence at different places than before, and so do the WASM packages.
+  To keep the previous output, switch to the `_v0_6` features below. The parser
+  is unchanged
+
 ### Added
 
+- `ja_v0_6`, `th_v0_6`, `zh_hans_v0_6` and `zh_hant_v0_6` features: the models
+  bundled up to 0.1.10, unchanged, behind `Parser::japanese_v0_6_parser()`,
+  `thai_v0_6_parser()`, `simplified_chinese_v0_6_parser()` and
+  `traditional_chinese_v0_6_parser()`. All opt-in. The `wasm` crate has the
+  same features, but no pre-built package for them
+- `ja_word` feature and `Parser::japanese_word_parser()`: BudouX's Japanese
+  word segmenter model, which splits a sentence into words rather than phrases.
+  Opt-in. WASM: `parse_japanese_word`, with a `ja-word` per-language package
 - The release workflow can be started from the Actions tab against `main`, not
   only by pushing a tag. It takes the version from `lib/Cargo.toml` at that
   commit — there is no version input to mistype — runs the same checks, and
