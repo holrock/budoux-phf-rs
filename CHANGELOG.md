@@ -4,13 +4,6 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
-### Changed
-
-- **Breaking:** the `std` feature now decides whether the crate links `std`.
-  It used to be a silent alias for `alloc` — the crate was `#![no_std]` either
-  way — so a bare-metal target built fine with default features. It no longer
-  does: `no_std` users must set `default-features = false`
-
 ### Removed
 
 - **Breaking:** `Model::total_score()`, deprecated in 0.1.10. Read the public
@@ -18,6 +11,14 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- `ja_v0_6`, `th_v0_6`, `zh_hans_v0_6` and `zh_hant_v0_6` features: the models
+  bundled up to 0.1.10, unchanged, behind `Parser::japanese_v0_6_parser()`,
+  `thai_v0_6_parser()`, `simplified_chinese_v0_6_parser()` and
+  `traditional_chinese_v0_6_parser()`. All opt-in. The `wasm` crate has the
+  same features, but no pre-built package for them
+- `ja_word` feature and `Parser::japanese_word_parser()`: BudouX's Japanese
+  word segmenter model, which splits a sentence into words rather than phrases.
+  Opt-in. WASM: `parse_japanese_word`, with a `ja-word` per-language package
 - The release workflow can be started from the Actions tab against `main`, not
   only by pushing a tag. It takes the version from `lib/Cargo.toml` at that
   commit — there is no version input to mistype — runs the same checks, and
@@ -29,10 +30,24 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- **Breaking:** the `std` feature now decides whether the crate links `std`.
+  It used to be a silent alias for `alloc` — the crate was `#![no_std]` either
+  way — so a bare-metal target built fine with default features. It no longer
+  does: `no_std` users must set `default-features = false`
+- **Breaking:** the bundled `ja`, `th`, `zh_hans` and `zh_hant` models are now
+  the ones in BudouX v0.10.4; they were the ones in BudouX v0.6.3. BudouX
+  retrained all four, so `Parser::japanese_parser()` and the other constructors
+  can split the same sentence at different places than before, and so do the
+  WASM packages. To keep the previous output, switch to the `_v0_6` features
+  above. The parser is unchanged
 - `codegen` accepts a single model JSON as well as a directory, treats a
   feature group missing from the JSON as empty (a model trained for few rounds
   has no score in some groups), and fails with a clear message when a score
   does not fit the parser's `i16`
+- `scripts/release.sh` also points the install snippets in the README at the
+  version being released, so the README names the last published version until
+  the release commit. The release workflow refuses a commit whose README asks
+  for another version
 
 ## [0.1.10] - 2026-09-11
 

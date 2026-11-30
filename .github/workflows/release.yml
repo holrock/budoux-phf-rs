@@ -63,6 +63,10 @@ jobs:
           echo "CHANGELOG.md has no '## [$VERSION]' section."
           exit 1
         fi
+    # scripts/release.sh rewrites the install snippets, but the commit being
+    # released need not have come from it, and this README goes to crates.io.
+    - name: Verify the README asks for this version
+      run: scripts/check-readme-version.sh "$VERSION"
     # Only for the branch path; a tag ref is already pinned to a commit.
     - name: Check the branch and that the tag is free
       if: github.ref_type != 'tag'
@@ -88,8 +92,10 @@ jobs:
     # executes a script fetched at run time.
     - name: Install wasm-pack
       run: cargo install wasm-pack --locked --version 0.15.0
+    # All features: the opt-in models are published too, `ja_word` as a wasm
+    # package of its own.
     - name: Run tests
-      run: cargo test --package budoux-phf-rs
+      run: cargo test --package budoux-phf-rs --all-features
     - name: Build wasm packages (full + per-language, web + bundler)
       run: scripts/build-wasm.sh
     - name: Package wasm artifacts

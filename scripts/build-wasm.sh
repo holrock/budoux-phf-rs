@@ -18,8 +18,10 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$REPO_ROOT"
 
-# Every language feature exposed by the wasm crate.
-LANGS=(ja ja_knbc th zh_hans zh_hant)
+# The language features that get a per-language package. The `_v0_6` models
+# are features of the wasm crate too, but are not packaged: build one with
+# `wasm-pack build wasm -- --no-default-features --features ja_v0_6`.
+LANGS=(ja ja_word ja_knbc th zh_hans zh_hant)
 
 if [ "$#" -gt 0 ]; then
   TARGETS=("$@")

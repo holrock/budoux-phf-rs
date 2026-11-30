@@ -8,8 +8,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 # The CI matrix is .github/workflows/ci.yml — all of it must pass before pushing.
 # Regenerating models and building the WASM packages: see the README.
 
-# One test
-cargo test -p budoux-phf-rs parser::tests_parse_with::test_parse_with_sentence_end
+# One test. --all-features also runs its `ja_word` and `ja_v0_6` variants
+cargo test -p budoux-phf-rs --all-features parser::tests_parse_with::test_parse_with_sentence_end
 
 # CI runs clippy from the latest stable, which can have lints your toolchain lacks
 cargo +stable clippy --workspace --all-targets --all-features -- -D warnings
@@ -22,9 +22,13 @@ cargo check -p budoux-phf-rs --no-default-features --features ja --target thumbv
 
 ## The parser must stay bit-compatible with upstream BudouX
 
-`Parser::parse_with` is a transcription of `parse()` in BudouX's `budoux/parser.py`. Each
-of the thirteen features has a guard deciding whether its window exists, and those guards
-are the whole correctness surface — a wrong one changes where sentences split.
+`Parser::parse_with` is a transcription of `parse()` in BudouX's `budoux/parser.py` as of
+v0.10.4. Each of the thirteen features has a guard deciding whether its window exists, and
+those guards are the whole correctness surface — a wrong one changes where sentences split.
+
+Upstream has since made its parser skip U+200B in the feature window and refuse a boundary
+inside a grapheme cluster. That is deliberately not ported yet: it is unreleased upstream,
+and is meant to follow once a BudouX release carries it.
 
 Two traps, both of which shipped as real bugs:
 
@@ -42,6 +46,12 @@ only affect the last few boundaries. The way to check is a differential test: im
 upstream's loop over a `Vec<char>` using `parser.model`'s public maps and compare
 `parse` against it over every substring of a corpus, for each bundled model.
 
+The sentence-end tests are tied to the model they run against, so replacing a model means
+finding new inputs for them. Sentences from a corpus may not exercise TW2 or TW3 at the end
+of the input at all. Build the inputs from the model's own keys instead — a TW2 or TW3 key
+used as the whole input ends inside that feature's window — and check that dropping the
+feature there changes the result.
+
 The ring buffer in `parse_with` holds byte offsets for char indices `i-3..=i+3` in 8
 slots; the prefetch loop must keep filling through `i+3` for that to hold.
 
@@ -57,10 +67,16 @@ a fixed order, so the output does not depend on the thread count.
 
 ## Generated files
 
-`lib/src/model_*.rs` are generated — never hand-edit them. `total_score` must stay the
-sum of every score in the thirteen maps (the parser derives its base score from it), and
-`codegen` computes it. Regenerating against a different BudouX release pulls in new model
-data and changes segmentation output, so it is a behavioural change, not a refactor.
+`lib/src/model_*.rs` are generated — never hand-edit them. `ja`, `ja_word`, `th`, `zh_hans`
+and `zh_hant` come from BudouX v0.10.4. The `_v0_6` files and `ja_knbc` come from BudouX
+v0.6.3 (whose model data last changed in upstream commit `898b6a1`) and are frozen: they
+exist so that users can keep the output they had, so never regenerate them from newer data.
+When a model is updated again and the outgoing one is worth keeping, keep it the same way —
+a feature and a constructor named after the BudouX release it came from. `codegen`'s output
+is not rustfmt-clean, so run `cargo fmt --all` after it. `total_score` must stay the sum of
+every score in the thirteen maps (the parser derives its base score from it), and `codegen`
+computes it. Regenerating against a different BudouX release pulls in new model data and
+changes segmentation output, so it is a behavioural change, not a refactor.
 
 ## Tests must be feature-gated
 

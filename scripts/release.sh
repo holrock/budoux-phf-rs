@@ -4,6 +4,7 @@ set -euo pipefail
 # Prepare a release in a single, reviewable commit:
 #   - bump version in lib/Cargo.toml and wasm/Cargo.toml
 #   - refresh Cargo.lock
+#   - point the README's install snippets at the new X.Y
 #   - promote the CHANGELOG "[Unreleased]" section to "[VERSION] - <date>"
 #   - commit everything as "release: vVERSION" and create tag vVERSION
 #
@@ -31,6 +32,7 @@ cd "$REPO_ROOT"
 TAG="v$VERSION"
 TODAY="$(date +%Y-%m-%d)"
 CHANGELOG="CHANGELOG.md"
+README="README.md"
 
 # Preconditions.
 if ! git diff --quiet || ! git diff --cached --quiet; then
@@ -43,6 +45,26 @@ if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
 fi
 if ! grep -qE '^## \[Unreleased\]' "$CHANGELOG"; then
   echo "Error: no '## [Unreleased]' section in $CHANGELOG. Add your changes there first."
+  exit 1
+fi
+
+# The README with its install snippets pointed at this release. They name a
+# version requirement (X.Y), and until the release commit they must keep naming
+# the last published one, so nothing else may bump them.
+# Built and checked here, while the tree is still clean: a snippet the rewrite
+# does not recognise would otherwise go out naming the old version.
+README_NEW="$(mktemp)"
+awk -v req="${VERSION%.*}" '
+  {
+    gsub(/budoux-phf-rs = "[0-9]+\.[0-9]+"/, "budoux-phf-rs = \"" req "\"")
+    gsub(/budoux-phf-rs = \{ version = "[0-9]+\.[0-9]+"/, "budoux-phf-rs = { version = \"" req "\"")
+    print
+  }
+' "$README" > "$README_NEW"
+if ! scripts/check-readme-version.sh "$VERSION" "$README_NEW"; then
+  rm -f "$README_NEW"
+  echo "Error: cannot point the install snippets in $README at ${VERSION%.*}."
+  echo "Write them as 'budoux-phf-rs = \"X.Y\"' or 'budoux-phf-rs = { version = \"X.Y\", ... }'."
   exit 1
 fi
 
@@ -71,6 +93,11 @@ echo "Updated lib/Cargo.toml and wasm/Cargo.toml to $VERSION"
 cargo update -p budoux-phf-rs
 cargo update -p budoux-phf-rs-wasm
 
+# Write the README prepared above.
+cat "$README_NEW" > "$README"
+rm -f "$README_NEW"
+echo "Pointed $README at ${VERSION%.*}"
+
 # Promote [Unreleased] -> [VERSION] - date, and open a fresh [Unreleased] above it.
 CHANGELOG_TMP="$(mktemp)"
 awk -v ver="$VERSION" -v today="$TODAY" '
@@ -88,7 +115,7 @@ rm -f "$CHANGELOG_TMP"
 echo "Promoted CHANGELOG [Unreleased] -> [$VERSION] - $TODAY"
 
 # One commit, one tag.
-git add lib/Cargo.toml wasm/Cargo.toml Cargo.lock "$CHANGELOG"
+git add lib/Cargo.toml wasm/Cargo.toml Cargo.lock "$CHANGELOG" "$README"
 git commit -m "release: $TAG"
 git tag "$TAG"
 

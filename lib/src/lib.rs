@@ -20,12 +20,22 @@ pub use model::{Model, ScoreMap};
 mod model_ja;
 #[cfg(feature = "ja_knbc")]
 mod model_ja_knbc;
+#[cfg(feature = "ja_v0_6")]
+mod model_ja_v0_6;
+#[cfg(feature = "ja_word")]
+mod model_ja_word;
 #[cfg(feature = "th")]
 mod model_th;
+#[cfg(feature = "th_v0_6")]
+mod model_th_v0_6;
 #[cfg(feature = "zh_hans")]
 mod model_zh_hans;
+#[cfg(feature = "zh_hans_v0_6")]
+mod model_zh_hans_v0_6;
 #[cfg(feature = "zh_hant")]
 mod model_zh_hant;
+#[cfg(feature = "zh_hant_v0_6")]
+mod model_zh_hant_v0_6;
 
 mod parser;
 pub use parser::Parser;

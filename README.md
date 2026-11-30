@@ -11,6 +11,7 @@ Rust implementation of [BudouX](https://github.com/google/budoux), the machine l
 - **Fast and efficient**: PHF provides O(1) lookup with minimal memory overhead
 - **No external dependencies at runtime**: All data is baked into the binary
 - **Multiple language support**: Japanese (ja), Simplified Chinese (zh-hans), Traditional Chinese (zh-hant), Thai (th)
+- **Models from BudouX v0.10.4**, with the models of BudouX v0.6.3 still available for output that must not change
 - **`no_std` support**: Works in `no_std` environments via `parse_with` (heap-free)
 
 ## Installation
@@ -73,8 +74,28 @@ fn main() {
 
     // Thai
     let parser_th = Parser::thai_parser();
+
+    // Japanese, split into words rather than phrases (`ja_word` feature)
+    let parser_ja_word = Parser::japanese_word_parser();
 }
 ```
+
+### Bundled models
+
+From 0.2 on, the `ja`, `ja_word`, `th`, `zh_hans` and `zh_hant` models are the ones in [BudouX v0.10.4](https://github.com/google/budoux/releases/tag/v0.10.4). 0.1.x bundles the models of BudouX v0.6.3, and has neither `ja_word` nor the `_v0_6` features below.
+
+BudouX retrained the Japanese, Thai and both Chinese models between v0.6.3 and v0.10.4, so the same sentence can be split at different places than it was by 0.1.x of this crate. If you need the old output, the models of BudouX v0.6.3 are still here behind the `_v0_6` features, with a constructor each:
+
+| Feature | Constructor |
+|---------|-------------|
+| `ja_v0_6` | `Parser::japanese_v0_6_parser()` |
+| `th_v0_6` | `Parser::thai_v0_6_parser()` |
+| `zh_hans_v0_6` | `Parser::simplified_chinese_v0_6_parser()` |
+| `zh_hant_v0_6` | `Parser::traditional_chinese_v0_6_parser()` |
+
+`ja_knbc` is also the model of BudouX v0.6.3; BudouX has since removed it.
+
+The parser itself follows BudouX v0.10.4. Changes BudouX has made to its parser since that release are not included yet.
 
 ### Custom Model
 
@@ -111,20 +132,20 @@ fn main() {
 
 ## Feature Flags
 
-By default, the `ja`, `th`, `zh_hans` and `zh_hant` models and the `std` feature are included (`ja_knbc` is opt-in). The crate itself needs nothing from `std`; disabling the feature makes it `no_std`. You can select specific languages to reduce binary size:
+By default, the `ja`, `th`, `zh_hans` and `zh_hant` models and the `std` feature are included. `ja_word`, `ja_knbc` and the `_v0_6` models are opt-in. The crate itself needs nothing from `std`; disabling the feature makes it `no_std`. You can select specific languages to reduce binary size:
 ```toml
 [dependencies]
 # Include only Japanese
-budoux_phf_rs = { version = "0.1", default-features = false, features = ["ja"] }
+budoux-phf-rs = { version = "0.1", default-features = false, features = ["ja"] }
 
 # Include Japanese and Simplified Chinese
-budoux_phf_rs = { version = "0.1", default-features = false, features = ["ja", "zh_hans"] }
+budoux-phf-rs = { version = "0.1", default-features = false, features = ["ja", "zh_hans"] }
 
 # no_std with alloc (e.g. embedded with a global allocator)
-budoux_phf_rs = { version = "0.1", default-features = false, features = ["alloc", "ja"] }
+budoux-phf-rs = { version = "0.1", default-features = false, features = ["alloc", "ja"] }
 
 # no_std without alloc — only parse_with is available
-budoux_phf_rs = { version = "0.1", default-features = false, features = ["ja"] }
+budoux-phf-rs = { version = "0.1", default-features = false, features = ["ja"] }
 ```
 
 Available features:
@@ -134,10 +155,12 @@ Available features:
 | `std` | Link `std` (implies `alloc`, enabled by default). Turn it off and the crate is `no_std` |
 | `alloc` | Enable `parse()` returning `Vec` via the `alloc` crate |
 | `ja` | Japanese model |
+| `ja_word` | Japanese word segmenter model |
 | `ja_knbc` | Japanese model (KNBC) |
 | `zh_hans` | Simplified Chinese model |
 | `zh_hant` | Traditional Chinese model |
 | `th` | Thai model |
+| `ja_v0_6`, `th_v0_6`, `zh_hans_v0_6`, `zh_hant_v0_6` | The models of BudouX v0.6.3 (see [Bundled models](#bundled-models)) |
 
 ## WebAssembly
 
@@ -150,18 +173,25 @@ Two build targets are provided per release:
 | `web` | `-web-` | Direct use in browsers without a bundler |
 | `bundler` | `-bundler-` | webpack / Vite / Rollup |
 
-For each target, both a **full** package (all languages) and **per-language** packages are published. Per-language packages are much smaller — choose one when you only need a single language:
+For each target, both a **full** package (all default languages) and **per-language** packages are published. Per-language packages are much smaller — choose one when you only need a single language:
 
 | File | Languages | Approx. `.wasm` size |
 |------|-----------|----------------------|
-| `budoux-phf-rs-wasm-<target>-vX.Y.Z.zip` | ja, th, zh-hans, zh-hant | ~276 KB |
-| `budoux-phf-rs-wasm-<target>-ja-vX.Y.Z.zip` | ja | ~53 KB |
+| `budoux-phf-rs-wasm-<target>-vX.Y.Z.zip` | ja, th, zh-hans, zh-hant | ~266 KB |
+| `budoux-phf-rs-wasm-<target>-ja-vX.Y.Z.zip` | ja | ~58 KB |
+| `budoux-phf-rs-wasm-<target>-ja-word-vX.Y.Z.zip` | ja (word segmenter) | ~95 KB |
 | `budoux-phf-rs-wasm-<target>-ja-knbc-vX.Y.Z.zip` | ja (KNBC) | ~49 KB |
-| `budoux-phf-rs-wasm-<target>-th-vX.Y.Z.zip` | th | ~74 KB |
-| `budoux-phf-rs-wasm-<target>-zh-hans-vX.Y.Z.zip` | zh-hans | ~118 KB |
-| `budoux-phf-rs-wasm-<target>-zh-hant-vX.Y.Z.zip` | zh-hant | ~118 KB |
+| `budoux-phf-rs-wasm-<target>-th-vX.Y.Z.zip` | th | ~64 KB |
+| `budoux-phf-rs-wasm-<target>-zh-hans-vX.Y.Z.zip` | zh-hans | ~117 KB |
+| `budoux-phf-rs-wasm-<target>-zh-hant-vX.Y.Z.zip` | zh-hant | ~117 KB |
 
-A per-language package only exports the matching `parse_*` function (e.g. the `ja` package exports only `parse_japanese`).
+A per-language package only exports the matching `parse_*` function (e.g. the `ja` package exports only `parse_japanese`, the `ja-word` package only `parse_japanese_word`).
+
+The `_v0_6` models are not packaged. They are features of the `wasm` crate, each exporting its own function (`parse_japanese_v0_6`, `parse_thai_v0_6`, `parse_simplified_chinese_v0_6`, `parse_traditional_chinese_v0_6`), so you can build one yourself:
+
+```shell
+$ wasm-pack build wasm --target web -- --no-default-features --features ja_v0_6
+```
 
 To build the packages yourself:
 
@@ -192,7 +222,10 @@ console.log(parse_japanese('今日は天気です。'));
 ## Build model
 ```shell
 $ cargo run -p codegen <path/to/budoux/budoux/models> lib/src/
+$ cargo fmt --all
 ```
+
+This rewrites `lib/src/model_<name>.rs` for every JSON in the directory. The `_v0_6` and `ja_knbc` files have no JSON there any more and are left as they are.
 
 `codegen` also takes a single model JSON, e.g. one you trained yourself.
 
