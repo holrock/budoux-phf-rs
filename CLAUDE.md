@@ -65,8 +65,8 @@ a fixed order, so the output does not depend on the thread count.
 
 `lib/src/model_*.rs` are generated — never hand-edit them. `ja`, `ja_word`, `th`, `zh_hans`
 and `zh_hant` come from BudouX v0.10.4. The `_v0_6` files and `ja_knbc` come from BudouX
-v0.6.3 (commit `898b6a1`) and are frozen: they exist so that users can keep the output
-they had, so never regenerate them from newer data. When a model is updated again and the
+v0.6.3 (whose model data last changed in upstream commit `898b6a1`) and are frozen: they
+exist so that users can keep the output they had, so never regenerate them from newer data. When a model is updated again and the
 outgoing one is worth keeping, keep it the same way — a feature and a constructor named
 after the BudouX release it came from. `codegen`'s output is not rustfmt-clean, so run
 `cargo fmt --all` after it. `total_score` must stay the

@@ -20,7 +20,7 @@ Add this to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-budoux-phf-rs = "0.1"
+budoux-phf-rs = "0.2"
 ```
 
 ## Usage
@@ -136,16 +136,16 @@ By default, the `ja`, `th`, `zh_hans` and `zh_hant` models and the `std` feature
 ```toml
 [dependencies]
 # Include only Japanese
-budoux_phf_rs = { version = "0.1", default-features = false, features = ["ja"] }
+budoux-phf-rs = { version = "0.2", default-features = false, features = ["ja"] }
 
 # Include Japanese and Simplified Chinese
-budoux_phf_rs = { version = "0.1", default-features = false, features = ["ja", "zh_hans"] }
+budoux-phf-rs = { version = "0.2", default-features = false, features = ["ja", "zh_hans"] }
 
 # no_std with alloc (e.g. embedded with a global allocator)
-budoux_phf_rs = { version = "0.1", default-features = false, features = ["alloc", "ja"] }
+budoux-phf-rs = { version = "0.2", default-features = false, features = ["alloc", "ja"] }
 
 # no_std without alloc — only parse_with is available
-budoux_phf_rs = { version = "0.1", default-features = false, features = ["ja"] }
+budoux-phf-rs = { version = "0.2", default-features = false, features = ["ja"] }
 ```
 
 Available features:
@@ -173,7 +173,7 @@ Two build targets are provided per release:
 | `web` | `-web-` | Direct use in browsers without a bundler |
 | `bundler` | `-bundler-` | webpack / Vite / Rollup |
 
-For each target, both a **full** package (all languages) and **per-language** packages are published. Per-language packages are much smaller — choose one when you only need a single language:
+For each target, both a **full** package (all default languages) and **per-language** packages are published. Per-language packages are much smaller — choose one when you only need a single language:
 
 | File | Languages | Approx. `.wasm` size |
 |------|-----------|----------------------|

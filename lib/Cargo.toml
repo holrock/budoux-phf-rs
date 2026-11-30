@@ -27,3 +27,7 @@ ja_v0_6 = []
 th_v0_6 = []
 zh_hans_v0_6 = []
 zh_hant_v0_6 = []
+
+# The opt-in models have constructors of their own; show them on docs.rs.
+[package.metadata.docs.rs]
+all-features = true

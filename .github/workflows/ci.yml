@@ -46,3 +46,6 @@ jobs:
         cargo build --package budoux-phf-rs --no-default-features
     - name: Check wasm crate
       run: cargo check --package budoux-phf-rs-wasm --target wasm32-unknown-unknown
+    # The opt-in models have exports of their own that the default build skips.
+    - name: Check wasm crate (all features)
+      run: cargo check --package budoux-phf-rs-wasm --target wasm32-unknown-unknown --all-features
