@@ -3,12 +3,22 @@ use crate::model::{Model, ScoreMap};
 use crate::model_ja;
 #[cfg(feature = "ja_knbc")]
 use crate::model_ja_knbc;
+#[cfg(feature = "ja_v0_6")]
+use crate::model_ja_v0_6;
+#[cfg(feature = "ja_word")]
+use crate::model_ja_word;
 #[cfg(feature = "th")]
 use crate::model_th;
+#[cfg(feature = "th_v0_6")]
+use crate::model_th_v0_6;
 #[cfg(feature = "zh_hans")]
 use crate::model_zh_hans;
+#[cfg(feature = "zh_hans_v0_6")]
+use crate::model_zh_hans_v0_6;
 #[cfg(feature = "zh_hant")]
 use crate::model_zh_hant;
+#[cfg(feature = "zh_hant_v0_6")]
+use crate::model_zh_hant_v0_6;
 
 /// Splits a sentence into semantic chunks using a [`Model`].
 pub struct Parser {
@@ -22,7 +32,7 @@ impl Parser {
         Self { model }
     }
 
-    /// Creates a parser using the bundled Japanese model.
+    /// Creates a parser using the bundled Japanese model (BudouX v0.10.4).
     ///
     /// ```
     /// use budoux_phf_rs::Parser;
@@ -38,32 +48,81 @@ impl Parser {
             model: model_ja::new(),
         }
     }
+    /// Creates a parser using the bundled Japanese word segmenter model
+    /// (BudouX v0.10.4).
+    ///
+    /// Unlike [`Parser::japanese_parser`], which splits a sentence into
+    /// phrases, this model splits it into words.
+    #[cfg(feature = "ja_word")]
+    pub fn japanese_word_parser() -> Parser {
+        Parser {
+            model: model_ja_word::new(),
+        }
+    }
     /// Creates a parser using the bundled Japanese (KNBC) model.
+    ///
+    /// BudouX removed this model after v0.10.0; it is kept here as it was.
     #[cfg(feature = "ja_knbc")]
     pub fn japanese_knbc_parser() -> Parser {
         Parser {
             model: model_ja_knbc::new(),
         }
     }
-    /// Creates a parser using the bundled Simplified Chinese model.
+    /// Creates a parser using the bundled Simplified Chinese model
+    /// (BudouX v0.10.4).
     #[cfg(feature = "zh_hans")]
     pub fn simplified_chinese_parser() -> Parser {
         Parser {
             model: model_zh_hans::new(),
         }
     }
-    /// Creates a parser using the bundled Traditional Chinese model.
+    /// Creates a parser using the bundled Traditional Chinese model
+    /// (BudouX v0.10.4).
     #[cfg(feature = "zh_hant")]
     pub fn traditional_chinese_parser() -> Parser {
         Parser {
             model: model_zh_hant::new(),
         }
     }
-    /// Creates a parser using the bundled Thai model.
+    /// Creates a parser using the bundled Thai model (BudouX v0.10.4).
     #[cfg(feature = "th")]
     pub fn thai_parser() -> Parser {
         Parser {
             model: model_th::new(),
+        }
+    }
+    /// Creates a parser using the Japanese model of BudouX v0.6.3, which
+    /// [`Parser::japanese_parser`] returned up to 0.1.x of this crate.
+    #[cfg(feature = "ja_v0_6")]
+    pub fn japanese_v0_6_parser() -> Parser {
+        Parser {
+            model: model_ja_v0_6::new(),
+        }
+    }
+    /// Creates a parser using the Simplified Chinese model of BudouX v0.6.3,
+    /// which [`Parser::simplified_chinese_parser`] returned up to 0.1.x of
+    /// this crate.
+    #[cfg(feature = "zh_hans_v0_6")]
+    pub fn simplified_chinese_v0_6_parser() -> Parser {
+        Parser {
+            model: model_zh_hans_v0_6::new(),
+        }
+    }
+    /// Creates a parser using the Traditional Chinese model of BudouX v0.6.3,
+    /// which [`Parser::traditional_chinese_parser`] returned up to 0.1.x of
+    /// this crate.
+    #[cfg(feature = "zh_hant_v0_6")]
+    pub fn traditional_chinese_v0_6_parser() -> Parser {
+        Parser {
+            model: model_zh_hant_v0_6::new(),
+        }
+    }
+    /// Creates a parser using the Thai model of BudouX v0.6.3, which
+    /// [`Parser::thai_parser`] returned up to 0.1.x of this crate.
+    #[cfg(feature = "th_v0_6")]
+    pub fn thai_v0_6_parser() -> Parser {
+        Parser {
+            model: model_th_v0_6::new(),
         }
     }
 
@@ -243,11 +302,37 @@ mod tests_parse_with {
     }
 
     // TW2/TW3/TW4 apply to the last boundaries of a sentence too; dropping
-    // them there changes where the sentence is split.
+    // them there changes where the sentence is split. With the current `ja`
+    // model only TW4 decides a boundary in these inputs; the `ja_word` and
+    // `ja_v0_6` tests below cover TW2 and TW3.
     #[cfg(feature = "ja")]
     #[test]
     fn test_parse_with_sentence_end() {
         let p = Parser::japanese_parser();
+        check(&p, "方ようや", &["方", "ようや"]);
+        check(&p, "明け方ようや", &["明け方", "ようや"]);
+        check(&p, "ご利用ありが", &["ご利用", "ありが"]);
+    }
+
+    #[cfg(feature = "ja_word")]
+    #[test]
+    fn test_parse_with_sentence_end_word() {
+        let p = Parser::japanese_word_parser();
+        // TW2
+        check(&p, "そのま", &["そのま"]);
+        check(&p, "小さな", &["小さな"]);
+        // TW3
+        check(&p, "たとおり", &["た", "とおり"]);
+        check(&p, "したとおり", &["し", "た", "とおり"]);
+        // TW4
+        check(&p, "くいかな", &["く", "いか", "な"]);
+        check(&p, "わせくださ", &["わせ", "くださ"]);
+    }
+
+    #[cfg(feature = "ja_v0_6")]
+    #[test]
+    fn test_parse_with_sentence_end_v0_6() {
+        let p = Parser::japanese_v0_6_parser();
         check(&p, "来ていた。", &["来て", "いた。"]);
         check(&p, "もう来ていた。", &["もう", "来て", "いた。"]);
         check(
@@ -257,11 +342,70 @@ mod tests_parse_with {
         );
     }
 
+    #[cfg(feature = "ja_word")]
+    #[test]
+    fn test_parse_with_japanese_word() {
+        let p = Parser::japanese_word_parser();
+        check(
+            &p,
+            "今日はとても良い天気です。",
+            &["今日", "は", "とても", "良い", "天気", "です", "。"],
+        );
+    }
+
+    // The sentences below are split differently by the current models and
+    // the `_v0_6` ones, so each pair of tests also proves that a constructor
+    // returns the model it is named after.
     #[cfg(feature = "zh_hans")]
     #[test]
     fn test_parse_with_zh_hans() {
         let p = Parser::simplified_chinese_parser();
         check(&p, "今天是晴天。", &["今天", "是", "晴天。"]);
+        check(
+            &p,
+            "我们的使命是整合全球信息，供大众使用，让人人受益。",
+            &[
+                "我们",
+                "的",
+                "使命",
+                "是",
+                "整合",
+                "全球",
+                "信息，",
+                "供",
+                "大众",
+                "使用，",
+                "让",
+                "人人",
+                "受益。",
+            ],
+        );
+    }
+
+    #[cfg(feature = "zh_hans_v0_6")]
+    #[test]
+    fn test_parse_with_zh_hans_v0_6() {
+        let p = Parser::simplified_chinese_v0_6_parser();
+        check(
+            &p,
+            "我们的使命是整合全球信息，供大众使用，让人人受益。",
+            &[
+                "我们",
+                "的",
+                "使命",
+                "是",
+                "整合",
+                "全球",
+                "信息，",
+                "供",
+                "大众",
+                "使用，",
+                "让",
+                "人",
+                "人",
+                "受益。",
+            ],
+        );
     }
 
     #[cfg(feature = "zh_hant")]
@@ -269,6 +413,51 @@ mod tests_parse_with {
     fn test_parse_with_zh_hant() {
         let p = Parser::traditional_chinese_parser();
         check(&p, "今天是晴天。", &["今天", "是", "晴天。"]);
+        check(
+            &p,
+            "我們的使命是匯整全球資訊，供大眾使用，使人人受惠。",
+            &[
+                "我們",
+                "的",
+                "使命",
+                "是",
+                "匯整",
+                "全球",
+                "資訊，",
+                "供",
+                "大眾",
+                "使用，",
+                "使",
+                "人人",
+                "受惠。",
+            ],
+        );
+    }
+
+    #[cfg(feature = "zh_hant_v0_6")]
+    #[test]
+    fn test_parse_with_zh_hant_v0_6() {
+        let p = Parser::traditional_chinese_v0_6_parser();
+        check(
+            &p,
+            "我們的使命是匯整全球資訊，供大眾使用，使人人受惠。",
+            &[
+                "我們",
+                "的",
+                "使命",
+                "是",
+                "匯整",
+                "全球",
+                "資訊，",
+                "供",
+                "大眾",
+                "使用，",
+                "使",
+                "人",
+                "人",
+                "受惠。",
+            ],
+        );
     }
 
     #[cfg(feature = "th")]
@@ -276,6 +465,53 @@ mod tests_parse_with {
     fn test_parse_with_thai() {
         let p = Parser::thai_parser();
         check(&p, "วันนี้อากาศดี", &["วัน", "นี้", "อากาศ", "ดี"]);
+        check(
+            &p,
+            "วันนี้อากาศดีมากเราไปเดินเล่นที่สวนสาธารณะกันเถอะ",
+            &[
+                "วัน",
+                "นี้",
+                "อากาศ",
+                "ดี",
+                "มาก",
+                "เรา",
+                "ไป",
+                "เดิน",
+                "เล่น",
+                "ที่",
+                "สวน",
+                "สาธาร",
+                "ณะ",
+                "กัน",
+                "เถอะ",
+            ],
+        );
+    }
+
+    #[cfg(feature = "th_v0_6")]
+    #[test]
+    fn test_parse_with_thai_v0_6() {
+        let p = Parser::thai_v0_6_parser();
+        check(
+            &p,
+            "วันนี้อากาศดีมากเราไปเดินเล่นที่สวนสาธารณะกันเถอะ",
+            &[
+                "วัน",
+                "นี้",
+                "อากาศ",
+                "ดี",
+                "มาก",
+                "เรา",
+                "ไป",
+                "เดิน",
+                "เล่น",
+                "ที่",
+                "สวน",
+                "สาธารณะ",
+                "กัน",
+                "เถอะ",
+            ],
+        );
     }
 
     #[test]
@@ -316,10 +552,79 @@ mod tests {
     use alloc::vec;
     use alloc::vec::Vec;
 
+    #[cfg(any(feature = "ja", feature = "ja_v0_6"))]
+    fn check_segmented(p: &Parser, td: &[&str]) {
+        for d in td {
+            let expect: Vec<_> = d.split("▁").collect();
+            let input = d.replace("▁", "");
+            assert_eq!(p.parse(&input), expect);
+        }
+    }
+
+    // BudouX v0.10.4's `tests/quality/ja.tsv`.
     #[cfg(feature = "ja")]
     #[test]
     fn test_parse() {
-        let td = vec![
+        let td = [
+            "今日は▁とても▁良い▁天気です。",
+            "これ以上▁利用する▁場合は▁教えてください。",
+            "食器は▁そのまま▁入れて▁大丈夫です。",
+            "ダウンロード▁ありがとう▁ございます。",
+            "ご利用▁ありがとう▁ございました。",
+            "要点を▁まとめる▁必要が▁ある。",
+            "目指すのは▁あらゆる▁人に▁便利な▁ソフトウェア",
+            "商品が▁まもなく▁到着します。",
+            "プロジェクトが▁ようやく▁日の▁目を▁見る。",
+            "明け方に▁ようやく▁目覚めると、",
+            "明け方▁ようやく▁目覚めると、",
+            "これは▁たまたま▁見つけた▁宝物",
+            "歩いていて▁たまたま▁目に▁入った▁光景",
+            "あなたの▁意図した▁とおりに▁情報を▁伝える。",
+            "あの▁イーハトーヴォの▁すきとおった▁風、▁夏でも▁底に▁冷たさを▁もつ▁青い▁そら、▁うつくしい▁森で▁飾られた▁モリーオ市、▁郊外の▁ぎらぎら▁ひかる▁草の▁波。",
+            "購入された▁お客様のみ▁入れます。",
+            "購入された▁お客様のみ▁入場できます。",
+            "パワーのみ▁有効だ",
+            "小さな▁つぶや▁空気中の▁ちり",
+            "光が▁どんどん▁空▁いっぱいに▁広がる",
+            "太陽の▁位置が▁ちがうから",
+            "太陽が▁しずむころに▁帰る",
+            "多すぎると▁うまく▁いかない",
+            "世界の▁子どもの▁命や▁権利",
+            "「ふだん▁どおり」を▁保つ",
+            "おもちゃや▁遊びに▁使える",
+            "コントロールできない▁ほど▁感情移入してしまう",
+            "いつも▁甘えがちに▁なる",
+            "存在が▁浮かび▁上がった。",
+            "ご不明な▁点が▁ございましたら、▁お気軽に▁お問い合わせ▁ください。",
+            "いよいよ▁はじまる▁決戦だ。",
+            "彼の▁才能は▁もはや▁誰にも▁否定できない▁領域に▁達している。",
+            "「こんにちは」と▁いう▁言葉には▁人と▁人を▁つなぐ▁不思議な▁力が▁ある。",
+            "Adobe Illustratorとは?▁デザイン・レイアウトの▁決定版",
+            "『バクマン。』に▁影響を▁受け、▁漫画家を▁目指す",
+            "[動画で▁見る]▁魚眼レンズで▁撮影したような▁動画を▁作成する▁方法",
+            "電子サインの▁法的な▁効力は？",
+            "おでかけに▁ピッタリ",
+            "両方の▁いいとこどり",
+            "日本へ▁ようこそ",
+            "パスキーへ▁ようこそ",
+            "なぞなぞ",
+            "面白い▁なぞなぞを▁出す",
+            "もしもし、▁聞こえますか",
+            "日にちを▁決める",
+            "固有名詞の▁表記",
+            "読みにくい",
+            "一般社団法人の▁会員",
+            "おおよその▁目安",
+            "結果に▁当てはめる",
+            "比較演算子を▁使う",
+        ];
+        check_segmented(&Parser::japanese_parser(), &td);
+    }
+
+    #[cfg(feature = "ja_v0_6")]
+    #[test]
+    fn test_parse_v0_6() {
+        let td = [
             "今日は▁とても▁良い▁天気です。",
             "abcdefg の▁使命は、▁世界中の▁情報を▁整理し、▁世界中の▁人が▁アクセスできて▁使えるように▁する▁ことです。",
             "これ以上▁利用する▁場合は▁教えてください。",
@@ -352,12 +657,7 @@ mod tests {
             "存在が▁浮かび▁上がった。",
             "雀の▁宿",
         ];
-        let p = Parser::japanese_parser();
-        for d in td {
-            let expect: Vec<_> = d.split("▁").collect();
-            let input = d.replace("▁", "");
-            assert_eq!(p.parse(&input), expect);
-        }
+        check_segmented(&Parser::japanese_v0_6_parser(), &td);
     }
 
     #[cfg(feature = "zh_hans")]
