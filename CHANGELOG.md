@@ -4,15 +4,6 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
-### Changed (breaking)
-
-- The bundled `ja`, `th`, `zh_hans` and `zh_hant` models are now the ones in
-  BudouX v0.10.4; they were the ones in BudouX v0.6.3. BudouX retrained all
-  four, so `Parser::japanese_parser()` and the other constructors can split the
-  same sentence at different places than before, and so do the WASM packages.
-  To keep the previous output, switch to the `_v0_6` features below. The parser
-  is unchanged
-
 ### Added
 
 - `ja_v0_6`, `th_v0_6`, `zh_hans_v0_6` and `zh_hant_v0_6` features: the models
@@ -34,10 +25,19 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- **Breaking:** the bundled `ja`, `th`, `zh_hans` and `zh_hant` models are now
+  the ones in BudouX v0.10.4; they were the ones in BudouX v0.6.3. BudouX
+  retrained all four, so `Parser::japanese_parser()` and the other constructors
+  can split the same sentence at different places than before, and so do the
+  WASM packages. To keep the previous output, switch to the `_v0_6` features
+  above. The parser is unchanged
 - `codegen` accepts a single model JSON as well as a directory, treats a
   feature group missing from the JSON as empty (a model trained for few rounds
   has no score in some groups), and fails with a clear message when a score
   does not fit the parser's `i16`
+- `scripts/release.sh` also points the install snippets in the README at the
+  version being released, so the README names the last published version until
+  the release commit
 
 ## [0.1.10] - 2026-09-11
 

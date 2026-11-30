@@ -22,7 +22,8 @@ standard subsections (`Added`, `Changed`, `Fixed`, `Security`, …).
    ```
 
    This bumps `lib/Cargo.toml` and `wasm/Cargo.toml`, refreshes `Cargo.lock`,
-   promotes `## [Unreleased]` to `## [0.1.9] - <today>` (and opens a fresh
+   points the install snippets in `README.md` at the new `X.Y`, promotes
+   `## [Unreleased]` to `## [0.1.9] - <today>` (and opens a fresh
    `[Unreleased]`), then creates a single commit `release: v0.1.9` and the tag
    `v0.1.9`. **Nothing is pushed.**
 

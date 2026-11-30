@@ -51,7 +51,7 @@ impl Parser {
     /// Creates a parser using the bundled Japanese word segmenter model
     /// (BudouX v0.10.4).
     ///
-    /// Unlike [`Parser::japanese_parser`], which splits a sentence into
+    /// Unlike `Parser::japanese_parser`, which splits a sentence into
     /// phrases, this model splits it into words.
     #[cfg(feature = "ja_word")]
     pub fn japanese_word_parser() -> Parser {
@@ -92,7 +92,7 @@ impl Parser {
         }
     }
     /// Creates a parser using the Japanese model of BudouX v0.6.3, which
-    /// [`Parser::japanese_parser`] returned up to 0.1.x of this crate.
+    /// `Parser::japanese_parser` returned up to 0.1.x of this crate.
     #[cfg(feature = "ja_v0_6")]
     pub fn japanese_v0_6_parser() -> Parser {
         Parser {
@@ -100,7 +100,7 @@ impl Parser {
         }
     }
     /// Creates a parser using the Simplified Chinese model of BudouX v0.6.3,
-    /// which [`Parser::simplified_chinese_parser`] returned up to 0.1.x of
+    /// which `Parser::simplified_chinese_parser` returned up to 0.1.x of
     /// this crate.
     #[cfg(feature = "zh_hans_v0_6")]
     pub fn simplified_chinese_v0_6_parser() -> Parser {
@@ -109,7 +109,7 @@ impl Parser {
         }
     }
     /// Creates a parser using the Traditional Chinese model of BudouX v0.6.3,
-    /// which [`Parser::traditional_chinese_parser`] returned up to 0.1.x of
+    /// which `Parser::traditional_chinese_parser` returned up to 0.1.x of
     /// this crate.
     #[cfg(feature = "zh_hant_v0_6")]
     pub fn traditional_chinese_v0_6_parser() -> Parser {
@@ -118,7 +118,7 @@ impl Parser {
         }
     }
     /// Creates a parser using the Thai model of BudouX v0.6.3, which
-    /// [`Parser::thai_parser`] returned up to 0.1.x of this crate.
+    /// `Parser::thai_parser` returned up to 0.1.x of this crate.
     #[cfg(feature = "th_v0_6")]
     pub fn thai_v0_6_parser() -> Parser {
         Parser {
@@ -302,13 +302,20 @@ mod tests_parse_with {
     }
 
     // TW2/TW3/TW4 apply to the last boundaries of a sentence too; dropping
-    // them there changes where the sentence is split. With the current `ja`
-    // model only TW4 decides a boundary in these inputs; the `ja_word` and
-    // `ja_v0_6` tests below cover TW2 and TW3.
+    // them there changes where the sentence is split. Each input below ends
+    // inside the window of the feature it is listed under, and that feature
+    // decides its last boundary.
     #[cfg(feature = "ja")]
     #[test]
     fn test_parse_with_sentence_end() {
         let p = Parser::japanese_parser();
+        // TW2
+        check(&p, "気に入", &["気に入"]);
+        check(&p, "からし", &["から", "し"]);
+        // TW3
+        check(&p, "のよう", &["のよう"]);
+        check(&p, "すこと", &["す", "こと"]);
+        // TW4
         check(&p, "方ようや", &["方", "ようや"]);
         check(&p, "明け方ようや", &["明け方", "ようや"]);
         check(&p, "ご利用ありが", &["ご利用", "ありが"]);
@@ -550,6 +557,7 @@ mod tests_parse_with {
 mod tests {
     use super::*;
     use alloc::vec;
+    #[cfg(any(feature = "ja", feature = "ja_v0_6"))]
     use alloc::vec::Vec;
 
     #[cfg(any(feature = "ja", feature = "ja_v0_6"))]

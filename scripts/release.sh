@@ -4,6 +4,7 @@ set -euo pipefail
 # Prepare a release in a single, reviewable commit:
 #   - bump version in lib/Cargo.toml and wasm/Cargo.toml
 #   - refresh Cargo.lock
+#   - point the README's install snippets at the new X.Y
 #   - promote the CHANGELOG "[Unreleased]" section to "[VERSION] - <date>"
 #   - commit everything as "release: vVERSION" and create tag vVERSION
 #
@@ -31,6 +32,7 @@ cd "$REPO_ROOT"
 TAG="v$VERSION"
 TODAY="$(date +%Y-%m-%d)"
 CHANGELOG="CHANGELOG.md"
+README="README.md"
 
 # Preconditions.
 if ! git diff --quiet || ! git diff --cached --quiet; then
@@ -71,6 +73,26 @@ echo "Updated lib/Cargo.toml and wasm/Cargo.toml to $VERSION"
 cargo update -p budoux-phf-rs
 cargo update -p budoux-phf-rs-wasm
 
+# Point the README's install snippets at this release. They name a version
+# requirement (X.Y), and until this commit they must keep naming the last
+# published one, so nothing else may bump them.
+README_REQ="${VERSION%.*}"
+README_TMP="$(mktemp)"
+awk -v req="$README_REQ" '
+  {
+    gsub(/budoux-phf-rs = "[0-9]+\.[0-9]+"/, "budoux-phf-rs = \"" req "\"")
+    gsub(/budoux-phf-rs = \{ version = "[0-9]+\.[0-9]+"/, "budoux-phf-rs = { version = \"" req "\"")
+    print
+  }
+' "$README" > "$README_TMP"
+cat "$README_TMP" > "$README"
+rm -f "$README_TMP"
+if ! grep -qF "budoux-phf-rs = \"$README_REQ\"" "$README"; then
+  echo "Error: found no 'budoux-phf-rs = \"X.Y\"' install snippet to update in $README."
+  exit 1
+fi
+echo "Pointed $README at $README_REQ"
+
 # Promote [Unreleased] -> [VERSION] - date, and open a fresh [Unreleased] above it.
 CHANGELOG_TMP="$(mktemp)"
 awk -v ver="$VERSION" -v today="$TODAY" '
@@ -88,7 +110,7 @@ rm -f "$CHANGELOG_TMP"
 echo "Promoted CHANGELOG [Unreleased] -> [$VERSION] - $TODAY"
 
 # One commit, one tag.
-git add lib/Cargo.toml wasm/Cargo.toml Cargo.lock "$CHANGELOG"
+git add lib/Cargo.toml wasm/Cargo.toml Cargo.lock "$CHANGELOG" "$README"
 git commit -m "release: $TAG"
 git tag "$TAG"
 
