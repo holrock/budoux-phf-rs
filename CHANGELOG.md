@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Removed
+
+- **Breaking:** `Model::total_score()`, deprecated in 0.1.10. Read the public
+  `total_score` field instead
+
 ### Added
 
 - `ja_v0_6`, `th_v0_6`, `zh_hans_v0_6` and `zh_hant_v0_6` features: the models
@@ -25,6 +30,10 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- **Breaking:** the `std` feature now decides whether the crate links `std`.
+  It used to be a silent alias for `alloc` — the crate was `#![no_std]` either
+  way — so a bare-metal target built fine with default features. It no longer
+  does: `no_std` users must set `default-features = false`
 - **Breaking:** the bundled `ja`, `th`, `zh_hans` and `zh_hant` models are now
   the ones in BudouX v0.10.4; they were the ones in BudouX v0.6.3. BudouX
   retrained all four, so `Parser::japanese_parser()` and the other constructors
