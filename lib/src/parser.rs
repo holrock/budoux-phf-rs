@@ -42,6 +42,8 @@ impl Parser {
     /// parser.parse_with("今日は天気です。", |chunk| chunks.push(chunk));
     /// assert_eq!(chunks, ["今日は", "天気です。"]);
     /// ```
+    ///
+    /// Requires the `ja` feature, which is on by default.
     #[cfg(feature = "ja")]
     pub fn japanese_parser() -> Parser {
         Parser {
@@ -53,6 +55,8 @@ impl Parser {
     ///
     /// Unlike `Parser::japanese_parser`, which splits a sentence into
     /// phrases, this model splits it into words.
+    ///
+    /// Requires the `ja_word` feature.
     #[cfg(feature = "ja_word")]
     pub fn japanese_word_parser() -> Parser {
         Parser {
@@ -62,6 +66,8 @@ impl Parser {
     /// Creates a parser using the bundled Japanese (KNBC) model.
     ///
     /// BudouX removed this model after v0.10.0; it is kept here as it was.
+    ///
+    /// Requires the `ja_knbc` feature.
     #[cfg(feature = "ja_knbc")]
     pub fn japanese_knbc_parser() -> Parser {
         Parser {
@@ -70,6 +76,8 @@ impl Parser {
     }
     /// Creates a parser using the bundled Simplified Chinese model
     /// (BudouX v0.10.4).
+    ///
+    /// Requires the `zh_hans` feature, which is on by default.
     #[cfg(feature = "zh_hans")]
     pub fn simplified_chinese_parser() -> Parser {
         Parser {
@@ -78,6 +86,8 @@ impl Parser {
     }
     /// Creates a parser using the bundled Traditional Chinese model
     /// (BudouX v0.10.4).
+    ///
+    /// Requires the `zh_hant` feature, which is on by default.
     #[cfg(feature = "zh_hant")]
     pub fn traditional_chinese_parser() -> Parser {
         Parser {
@@ -85,6 +95,8 @@ impl Parser {
         }
     }
     /// Creates a parser using the bundled Thai model (BudouX v0.10.4).
+    ///
+    /// Requires the `th` feature, which is on by default.
     #[cfg(feature = "th")]
     pub fn thai_parser() -> Parser {
         Parser {
@@ -93,6 +105,8 @@ impl Parser {
     }
     /// Creates a parser using the Japanese model of BudouX v0.6.3, which
     /// `Parser::japanese_parser` returned up to 0.1.x of this crate.
+    ///
+    /// Requires the `ja_v0_6` feature.
     #[cfg(feature = "ja_v0_6")]
     pub fn japanese_v0_6_parser() -> Parser {
         Parser {
@@ -102,6 +116,8 @@ impl Parser {
     /// Creates a parser using the Simplified Chinese model of BudouX v0.6.3,
     /// which `Parser::simplified_chinese_parser` returned up to 0.1.x of
     /// this crate.
+    ///
+    /// Requires the `zh_hans_v0_6` feature.
     #[cfg(feature = "zh_hans_v0_6")]
     pub fn simplified_chinese_v0_6_parser() -> Parser {
         Parser {
@@ -111,6 +127,8 @@ impl Parser {
     /// Creates a parser using the Traditional Chinese model of BudouX v0.6.3,
     /// which `Parser::traditional_chinese_parser` returned up to 0.1.x of
     /// this crate.
+    ///
+    /// Requires the `zh_hant_v0_6` feature.
     #[cfg(feature = "zh_hant_v0_6")]
     pub fn traditional_chinese_v0_6_parser() -> Parser {
         Parser {
@@ -119,6 +137,8 @@ impl Parser {
     }
     /// Creates a parser using the Thai model of BudouX v0.6.3, which
     /// `Parser::thai_parser` returned up to 0.1.x of this crate.
+    ///
+    /// Requires the `th_v0_6` feature.
     #[cfg(feature = "th_v0_6")]
     pub fn thai_v0_6_parser() -> Parser {
         Parser {

@@ -37,7 +37,8 @@ All notable changes to this project will be documented in this file.
   does not fit the parser's `i16`
 - `scripts/release.sh` also points the install snippets in the README at the
   version being released, so the README names the last published version until
-  the release commit
+  the release commit. The release workflow refuses a commit whose README asks
+  for another version
 
 ## [0.1.10] - 2026-09-11
 

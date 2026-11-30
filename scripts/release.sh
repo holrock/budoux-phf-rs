@@ -48,6 +48,26 @@ if ! grep -qE '^## \[Unreleased\]' "$CHANGELOG"; then
   exit 1
 fi
 
+# The README with its install snippets pointed at this release. They name a
+# version requirement (X.Y), and until the release commit they must keep naming
+# the last published one, so nothing else may bump them.
+# Built and checked here, while the tree is still clean: a snippet the rewrite
+# does not recognise would otherwise go out naming the old version.
+README_NEW="$(mktemp)"
+awk -v req="${VERSION%.*}" '
+  {
+    gsub(/budoux-phf-rs = "[0-9]+\.[0-9]+"/, "budoux-phf-rs = \"" req "\"")
+    gsub(/budoux-phf-rs = \{ version = "[0-9]+\.[0-9]+"/, "budoux-phf-rs = { version = \"" req "\"")
+    print
+  }
+' "$README" > "$README_NEW"
+if ! scripts/check-readme-version.sh "$VERSION" "$README_NEW"; then
+  rm -f "$README_NEW"
+  echo "Error: cannot point the install snippets in $README at ${VERSION%.*}."
+  echo "Write them as 'budoux-phf-rs = \"X.Y\"' or 'budoux-phf-rs = { version = \"X.Y\", ... }'."
+  exit 1
+fi
+
 # Bump the [package] version of a Cargo.toml in place.
 # awk rather than `sed -i`: the latter needs a backup suffix on BSD/macOS sed,
 # and "^version = " on its own would also match a dependency's version line.
@@ -73,25 +93,10 @@ echo "Updated lib/Cargo.toml and wasm/Cargo.toml to $VERSION"
 cargo update -p budoux-phf-rs
 cargo update -p budoux-phf-rs-wasm
 
-# Point the README's install snippets at this release. They name a version
-# requirement (X.Y), and until this commit they must keep naming the last
-# published one, so nothing else may bump them.
-README_REQ="${VERSION%.*}"
-README_TMP="$(mktemp)"
-awk -v req="$README_REQ" '
-  {
-    gsub(/budoux-phf-rs = "[0-9]+\.[0-9]+"/, "budoux-phf-rs = \"" req "\"")
-    gsub(/budoux-phf-rs = \{ version = "[0-9]+\.[0-9]+"/, "budoux-phf-rs = { version = \"" req "\"")
-    print
-  }
-' "$README" > "$README_TMP"
-cat "$README_TMP" > "$README"
-rm -f "$README_TMP"
-if ! grep -qF "budoux-phf-rs = \"$README_REQ\"" "$README"; then
-  echo "Error: found no 'budoux-phf-rs = \"X.Y\"' install snippet to update in $README."
-  exit 1
-fi
-echo "Pointed $README at $README_REQ"
+# Write the README prepared above.
+cat "$README_NEW" > "$README"
+rm -f "$README_NEW"
+echo "Pointed $README at ${VERSION%.*}"
 
 # Promote [Unreleased] -> [VERSION] - date, and open a fresh [Unreleased] above it.
 CHANGELOG_TMP="$(mktemp)"

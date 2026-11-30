@@ -63,6 +63,10 @@ jobs:
           echo "CHANGELOG.md has no '## [$VERSION]' section."
           exit 1
         fi
+    # scripts/release.sh rewrites the install snippets, but the commit being
+    # released need not have come from it, and this README goes to crates.io.
+    - name: Verify the README asks for this version
+      run: scripts/check-readme-version.sh "$VERSION"
     # Only for the branch path; a tag ref is already pinned to a commit.
     - name: Check the branch and that the tag is free
       if: github.ref_type != 'tag'

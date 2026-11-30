@@ -62,8 +62,9 @@ standard subsections (`Added`, `Changed`, `Fixed`, `Security`, …).
 Both paths run [`.github/workflows/release.yml`](.github/workflows/release.yml),
 which:
 
-- verifies the tag matches the versions in both `Cargo.toml` files and that
-  `CHANGELOG.md` has a section for it (fails fast otherwise),
+- verifies the tag matches the versions in both `Cargo.toml` files, that
+  `CHANGELOG.md` has a section for it and that the install snippets in
+  `README.md` ask for it (fails fast otherwise),
 - runs the tests and builds the WASM packages,
 - creates the GitHub Release with notes extracted from `CHANGELOG.md`,
 - publishes `budoux-phf-rs` to crates.io (via OIDC).

@@ -82,9 +82,9 @@ fn main() {
 
 ### Bundled models
 
-The `ja`, `ja_word`, `th`, `zh_hans` and `zh_hant` models are the ones in [BudouX v0.10.4](https://github.com/google/budoux/releases/tag/v0.10.4).
+From 0.2 on, the `ja`, `ja_word`, `th`, `zh_hans` and `zh_hant` models are the ones in [BudouX v0.10.4](https://github.com/google/budoux/releases/tag/v0.10.4). 0.1.x bundles the models of BudouX v0.6.3, and has neither `ja_word` nor the `_v0_6` features below.
 
-BudouX retrained every model between v0.6.3 and v0.10.4, so the same sentence can be split at different places than it was by 0.1.x of this crate. If you need the old output, the models of BudouX v0.6.3 are still here behind the `_v0_6` features, with a constructor each:
+BudouX retrained the Japanese, Thai and both Chinese models between v0.6.3 and v0.10.4, so the same sentence can be split at different places than it was by 0.1.x of this crate. If you need the old output, the models of BudouX v0.6.3 are still here behind the `_v0_6` features, with a constructor each:
 
 | Feature | Constructor |
 |---------|-------------|
