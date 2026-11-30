@@ -177,7 +177,7 @@ For each target, both a **full** package (all default languages) and **per-langu
 
 | File | Languages | Approx. `.wasm` size |
 |------|-----------|----------------------|
-| `budoux-phf-rs-wasm-<target>-vX.Y.Z.zip` | ja, th, zh-hans, zh-hant | ~265 KB |
+| `budoux-phf-rs-wasm-<target>-vX.Y.Z.zip` | ja, th, zh-hans, zh-hant | ~266 KB |
 | `budoux-phf-rs-wasm-<target>-ja-vX.Y.Z.zip` | ja | ~58 KB |
 | `budoux-phf-rs-wasm-<target>-ja-word-vX.Y.Z.zip` | ja (word segmenter) | ~95 KB |
 | `budoux-phf-rs-wasm-<target>-ja-knbc-vX.Y.Z.zip` | ja (KNBC) | ~49 KB |
