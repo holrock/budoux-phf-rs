@@ -25,7 +25,8 @@ cargo metadata --locked --format-version 1 > /dev/null
 
 # The language features that get a per-language package. The `_v0_6` models
 # are features of the wasm crate too, but are not packaged: build one with
-# `wasm-pack build wasm -- --no-default-features --features ja_v0_6`.
+#   cargo metadata --locked --format-version 1 > /dev/null &&
+#     wasm-pack build wasm -- --no-default-features --features ja_v0_6
 LANGS=(ja ja_word ja_knbc th zh_hans zh_hant)
 
 if [ "$#" -gt 0 ]; then
