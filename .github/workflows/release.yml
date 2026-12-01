@@ -95,7 +95,7 @@ jobs:
     # All features: the opt-in models are published too, `ja_word` as a wasm
     # package of its own.
     - name: Run tests
-      run: cargo test --package budoux-phf-rs --all-features
+      run: cargo test --locked --package budoux-phf-rs --all-features
     - name: Build wasm packages (full + per-language, web + bundler)
       run: scripts/build-wasm.sh
     - name: Package wasm artifacts
@@ -160,7 +160,7 @@ jobs:
     - uses: rust-lang/crates-io-auth-action@bbd81622f20ce9e2dd9622e3218b975523e45bbe  # v1.0.4
       id: auth
       if: ${{ !inputs.skip_publish }}
-    - run: cargo publish --package budoux-phf-rs
+    - run: cargo publish --locked --package budoux-phf-rs
       if: ${{ !inputs.skip_publish }}
       env:
         CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
