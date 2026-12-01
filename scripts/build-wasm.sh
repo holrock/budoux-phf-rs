@@ -18,6 +18,11 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$REPO_ROOT"
 
+# Build exactly what Cargo.lock says. `wasm-pack build wasm -- --locked` is not
+# enough: wasm-pack runs `cargo metadata` without --locked first, and that
+# quietly rewrites a stale lock before the locked build ever sees it.
+cargo metadata --locked --format-version 1 > /dev/null
+
 # The language features that get a per-language package. The `_v0_6` models
 # are features of the wasm crate too, but are not packaged: build one with
 # `wasm-pack build wasm -- --no-default-features --features ja_v0_6`.

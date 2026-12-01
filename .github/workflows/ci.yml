@@ -26,26 +26,26 @@ jobs:
     - name: Format
       run: cargo fmt --all -- --check
     - name: Clippy
-      run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+      run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
     - name: Test (default features)
-      run: cargo test --package budoux-phf-rs
+      run: cargo test --locked --package budoux-phf-rs
     - name: Test (all features)
-      run: cargo test --package budoux-phf-rs --all-features
+      run: cargo test --locked --package budoux-phf-rs --all-features
     - name: Test (train)
-      run: cargo test --package train
+      run: cargo test --locked --package train
     - name: Test (no_std + alloc)
-      run: cargo test --package budoux-phf-rs --no-default-features --features alloc,ja
+      run: cargo test --locked --package budoux-phf-rs --no-default-features --features alloc,ja
     - name: Build feature combinations
       run: |
         set -eux
         # no_std without alloc: only parse_with is available.
         for lang in ja ja_word ja_knbc th zh_hans zh_hant ja_v0_6 th_v0_6 zh_hans_v0_6 zh_hant_v0_6; do
-          cargo build --package budoux-phf-rs --no-default-features --features "$lang"
+          cargo build --locked --package budoux-phf-rs --no-default-features --features "$lang"
         done
         # No model bundled at all.
-        cargo build --package budoux-phf-rs --no-default-features
+        cargo build --locked --package budoux-phf-rs --no-default-features
     - name: Check wasm crate
-      run: cargo check --package budoux-phf-rs-wasm --target wasm32-unknown-unknown
+      run: cargo check --locked --package budoux-phf-rs-wasm --target wasm32-unknown-unknown
     # The opt-in models have exports of their own that the default build skips.
     - name: Check wasm crate (all features)
-      run: cargo check --package budoux-phf-rs-wasm --target wasm32-unknown-unknown --all-features
+      run: cargo check --locked --package budoux-phf-rs-wasm --target wasm32-unknown-unknown --all-features
