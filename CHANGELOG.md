@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- `scripts/release.sh` has to be run on a branch, and no longer creates the
+  tag. `main` now takes changes only through pull requests, so the release
+  commit is merged through one and the tag goes on the commit that lands on
+  `main`. The steps are in `RELEASING.md`
+
 ## [0.2.0] - 2026-11-30
 
 ### Removed

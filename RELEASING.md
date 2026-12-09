@@ -24,8 +24,9 @@ standard subsections (`Added`, `Changed`, `Fixed`, `Security`, …).
    This bumps `lib/Cargo.toml` and `wasm/Cargo.toml`, refreshes `Cargo.lock`,
    points the install snippets in `README.md` at the new `X.Y`, promotes
    `## [Unreleased]` to `## [0.1.9] - <today>` (and opens a fresh
-   `[Unreleased]`), then creates a single commit `release: v0.1.9` and the tag
-   `v0.1.9`. **Nothing is pushed.**
+   `[Unreleased]`), then creates a single commit `release: v0.1.9`. **Nothing is
+   pushed, and no tag is made** — the tag belongs on the commit that reaches
+   `main`, which does not exist yet. The script refuses to run on `main` itself.
 
 2. Review the commit:
 
@@ -42,14 +43,15 @@ standard subsections (`Added`, `Changed`, `Fixed`, `Security`, …).
 
    Then start the release one of two ways.
 
-   **Push the tag.** The tag `release.sh` made points at the commit on your
-   branch, and a squash or rebase merge puts a different commit on `main`. Move
-   the tag onto what was merged first, so the release is cut from a commit that
-   is on `main`:
+   **Push the tag.** Tag the commit the merge put on `main`, not the one on
+   your branch: a squash or rebase merge leaves that one out of `main`. The
+   merged PR's page names the commit. It is `origin/main` only while nothing
+   else has landed since, and tagging a later commit would release that work
+   too:
 
    ```bash
    git fetch origin
-   git tag -f v0.1.9 origin/main   # if nothing else has landed since the merge
+   git tag v0.1.9 <merged commit>
    git push origin v0.1.9
    ```
 
