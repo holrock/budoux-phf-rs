@@ -119,9 +119,9 @@ Otherwise fix the cause first. If the tag does not exist yet — `build` failed
 on a run started from the Actions tab, and `publish` is what creates the tag —
 run the workflow against `main` again. If the tag already exists, re-run the
 workflow manually from the Actions tab against the **tag ref** (`v0.1.9`).
-The `skip_publish` input skips the crates.io publish for testing. If the crate
-was already published, that step will fail — re-run only the parts that are
-still pending, or cut a new patch version.
+The `skip_publish` input skips the crates.io publish, for testing or when the
+crate is already on crates.io. Publishing is the last step, so a run that fails
+there because the crate was already published has left nothing undone.
 
 Note that a re-run reads the workflow from the tag it runs against, so a fix
 pushed to `main` does not reach a tag that was already cut. Fixes to

@@ -156,10 +156,14 @@ jobs:
         persist-credentials: false
     - name: Derive the version
       run: scripts/release-version.sh >> "$GITHUB_ENV"
-    # Asked for now, while nothing has been written: the last step needs it,
-    # and comes after the tag and the release.
-    - name: Check the runner has cargo
-      run: cargo --version
+    # The last step publishes with the runner image's cargo, which can be older
+    # than the one the build job installed, and it comes after the tag and the
+    # release. So that cargo packs the crate now, while nothing has been
+    # written. --no-verify: packed, not compiled.
+    - name: Check the runner's cargo can pack the crate
+      run: |
+        cargo --version
+        cargo package --locked --no-verify --package budoux-phf-rs
     # Outside the checkout, so nothing in the artifact can land on a file that
     # a later step runs or publishes.
     - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
