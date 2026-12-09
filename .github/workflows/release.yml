@@ -5,7 +5,7 @@ on:
       - 'v[0-9]+.[0-9]+.[0-9]+'
   # Two manual uses:
   #   - run against the default branch to cut the release its HEAD describes
-  #     (this job creates the tag, after the build has passed)
+  #     (the publish job creates the tag, after the build has passed)
   #   - run against an existing tag ref to re-run a failed release
   workflow_dispatch:
     inputs:
@@ -14,40 +14,27 @@ on:
         type: boolean
         default: false
 
+# Each job asks for what it needs. A job added without a block gets nothing.
+permissions: {}
+
 jobs:
-  release:
+  # Everything here runs with a read-only token, no OIDC and outside the
+  # `release` environment. That is the point of the split: this job runs code
+  # the repository does not control - the toolchain installer, wasm-pack and the
+  # crates it is built from, the wasm-bindgen and wasm-opt binaries wasm-pack
+  # fetches at run time, the dependencies' build scripts - and none of it can
+  # reach crates.io, the tag or the GitHub Release. All it hands on is the wasm
+  # packages.
+  build:
     runs-on: ubuntu-latest
-    environment: release
     permissions:
-      contents: write   # create GitHub Release (no source pushes)
-      id-token: write   # crates.io OIDC
+      contents: read
     steps:
     - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6
       with:
         persist-credentials: false
-    # On a tag ref the tag names the version. On a branch the checked-out
-    # commit does, never a workflow input: the tag is then derived from the
-    # files it will point at, so the two cannot disagree.
     - name: Derive and validate the version
-      run: |
-        if [ "$GITHUB_REF_TYPE" = tag ]; then
-          TAG="$GITHUB_REF_NAME"
-          VERSION="${TAG#v}"
-          source="tag $TAG"
-        else
-          VERSION="$(grep -m1 '^version = ' lib/Cargo.toml | sed -E 's/^version = "(.*)"/\1/')"
-          TAG="v$VERSION"
-          source="lib/Cargo.toml on $GITHUB_REF_NAME"
-        fi
-        if ! echo "$VERSION" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$'; then
-          echo "No X.Y.Z version from $source: '$VERSION'."
-          echo "Run this workflow against a vX.Y.Z tag, or against the default branch"
-          echo "once a 'release: vX.Y.Z' commit (scripts/release.sh) has been merged."
-          exit 1
-        fi
-        echo "Releasing $TAG, version taken from $source."
-        echo "VERSION=$VERSION" >> "$GITHUB_ENV"
-        echo "TAG=$TAG" >> "$GITHUB_ENV"
+      run: scripts/release-version.sh >> "$GITHUB_ENV"
     - name: Verify both Cargo.toml versions agree
       run: |
         lib_ver="$(grep -m1 '^version = ' lib/Cargo.toml | sed -E 's/^version = "(.*)"/\1/')"
@@ -84,12 +71,34 @@ jobs:
           echo "or re-run this workflow against the $TAG ref to retry that release."
           exit 1
         fi
+    # Only for the tag path, where the commit is whatever the tag was put on.
+    # This catches a slip - a tag on the release branch's commit rather than on
+    # what the merge put on the default branch. It is not a defence: a tag
+    # pushed with a rewritten copy of this file skips it, and what stops that
+    # is the approval on the `release` environment.
+    - name: Check the tagged commit is on the default branch
+      if: github.ref_type == 'tag'
+      env:
+        GH_TOKEN: ${{ github.token }}
+        DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      run: |
+        # How the commit stands against the branch: "identical" or "behind"
+        # means the branch contains it.
+        status="$(gh api "repos/$GITHUB_REPOSITORY/compare/$DEFAULT_BRANCH...$GITHUB_SHA" --jq .status)"
+        case "$status" in
+          identical|behind) echo "$TAG ($GITHUB_SHA) is on $DEFAULT_BRANCH." ;;
+          *)
+            echo "$TAG names $GITHUB_SHA, which is not on $DEFAULT_BRANCH (compare: $status)."
+            echo "Tag the commit the release PR's merge put on $DEFAULT_BRANCH; see RELEASING.md."
+            exit 1
+            ;;
+        esac
     - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8  # stable
       with:
         targets: wasm32-unknown-unknown
-    # Built from a pinned crates.io release rather than `curl … | sh`, so this
-    # job — which holds contents:write and the crates.io OIDC token — never
-    # executes a script fetched at run time.
+    # A pinned crates.io release, built from its own lock file, rather than
+    # `curl … | sh`. wasm-pack still downloads wasm-bindgen and wasm-opt
+    # binaries when it builds, which is one reason this job holds nothing.
     - name: Install wasm-pack
       run: cargo install wasm-pack --locked --version 0.15.0
     # All features: the opt-in models are published too, `ja_word` as a wasm
@@ -107,28 +116,69 @@ jobs:
           zip -r "../${asset}" "pkg/${variant}"
           echo "Packaged ${asset}"
         done
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+      with:
+        name: wasm-packages
+        path: budoux-phf-rs-wasm-*.zip
+        if-no-files-found: error
+        compression-level: 0   # they are zips already
+
+  # The only job with anything to lose, and it waits on the `release`
+  # environment for approval. It runs the repository's own scripts, gh, and
+  # cargo on the crate being published; from the build job it takes the wasm
+  # packages and nothing else - not the version, not the tag name, not the
+  # release notes, all of which it works out again from its own checkout.
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write   # create the tag and the GitHub Release (no source pushes)
+      id-token: write   # crates.io OIDC
+    steps:
+    - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6
+      with:
+        persist-credentials: false
+    - name: Derive the version
+      run: scripts/release-version.sh >> "$GITHUB_ENV"
+    # Outside the checkout, so nothing in the artifact can land on a file that
+    # a later step runs or publishes.
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+      with:
+        name: wasm-packages
+        path: ${{ runner.temp }}/wasm-packages
     - name: Extract release notes from CHANGELOG
       run: |
         awk -v ver="$VERSION" '
           $0 ~ "^## \\[" ver "\\]" { grab=1; next }
           grab && /^## \[/ { exit }
           grab { print }
-        ' CHANGELOG.md > release-notes.md
+        ' CHANGELOG.md > "$RUNNER_TEMP/release-notes.md"
         # Trim leading/trailing blank lines.
-        sed -i -e '/./,$!d' release-notes.md
+        sed -i -e '/./,$!d' "$RUNNER_TEMP/release-notes.md"
         echo "----- release notes -----"
-        cat release-notes.md
+        cat "$RUNNER_TEMP/release-notes.md"
     # Deliberately after the build: a failed run leaves no stray tag behind.
     # This is the only thing the job writes to the repository, and it writes a
-    # pointer to the commit it just built - never the commit's contents.
+    # pointer to the commit that was just built - never the commit's contents.
+    # A tag already on this commit is this job's own, from an attempt that
+    # failed further down, so that "Re-run failed jobs" can pick up from there.
     - name: Create the tag
       if: github.ref_type != 'tag'
       env:
         GH_TOKEN: ${{ github.token }}
       run: |
-        gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
-          -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA"
-        echo "Created $TAG at $GITHUB_SHA."
+        if sha="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq .object.sha 2>/dev/null)"; then
+          if [ "$sha" != "$GITHUB_SHA" ]; then
+            echo "Tag $TAG already exists, at $sha - not at $GITHUB_SHA, which this run built."
+            exit 1
+          fi
+          echo "$TAG is already at $GITHUB_SHA."
+        else
+          gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+            -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA"
+          echo "Created $TAG at $GITHUB_SHA."
+        fi
 
     # The tag may already carry a release: cutting the tag from the Releases UI
     # creates one, and so does an earlier attempt of this job that got this far.
@@ -141,10 +191,16 @@ jobs:
       env:
         GH_TOKEN: ${{ github.token }}
       run: |
-        assets=(budoux-phf-rs-wasm-*-v"${VERSION}".zip)
+        notes="$RUNNER_TEMP/release-notes.md"
+        assets=("$RUNNER_TEMP"/wasm-packages/budoux-phf-rs-wasm-*-v"${VERSION}".zip)
+        if [ ! -f "${assets[0]}" ]; then
+          echo "The build job handed over no wasm package for v${VERSION}:"
+          ls -la "$RUNNER_TEMP/wasm-packages" || true
+          exit 1
+        fi
         if gh release view "$TAG" >/dev/null 2>&1; then
           echo "::warning::Release $TAG already exists - it was not created by this job."
-          gh release edit "$TAG" --title "$TAG" --notes-file release-notes.md
+          gh release edit "$TAG" --title "$TAG" --notes-file "$notes"
           if ! gh release upload "$TAG" "${assets[@]}" --clobber; then
             echo "::warning::Could not attach the wasm packages to $TAG." \
                  "A published immutable release cannot take new assets;" \
@@ -154,9 +210,11 @@ jobs:
         else
           gh release create "$TAG" \
             --title "$TAG" \
-            --notes-file release-notes.md \
+            --notes-file "$notes" \
             "${assets[@]}"
         fi
+    - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8  # stable
+      if: ${{ !inputs.skip_publish }}
     - uses: rust-lang/crates-io-auth-action@bbd81622f20ce9e2dd9622e3218b975523e45bbe  # v1.0.4
       id: auth
       if: ${{ !inputs.skip_publish }}

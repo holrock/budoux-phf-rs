@@ -63,8 +63,10 @@ standard subsections (`Added`, `Changed`, `Fixed`, `Security`, …).
    when you cannot push a tag from where you are — it is also the only path
    available to an agent, whose credentials are scoped to branch refs.
 
-   Either way the release job then waits on the `release` environment for
-   approval before it builds or publishes anything.
+   Either way the run checks, tests and builds first, in a job that can write
+   nothing, and then waits on the `release` environment for approval before the
+   job that tags, releases and publishes. Approve a run only if you started it:
+   the approval is what stands between a pushed tag and crates.io.
 
    > **Do not cut the tag from the Releases page.** Creating a release in the UI
    > creates the tag *and* an empty release. This repository has immutable
@@ -74,19 +76,40 @@ standard subsections (`Added`, `Changed`, `Fixed`, `Security`, …).
    > the release either — an immutable release burns its tag name permanently.
 
 Both paths run [`.github/workflows/release.yml`](.github/workflows/release.yml),
-which:
+which has two jobs.
+
+`build` holds a read-only token and nothing else. It:
 
 - verifies the tag matches the versions in both `Cargo.toml` files, that
   `CHANGELOG.md` has a section for it and that the install snippets in
   `README.md` ask for it (fails fast otherwise),
-- runs the tests and builds the WASM packages,
-- creates the GitHub Release with notes extracted from `CHANGELOG.md`,
+- on the tag path, refuses a tag whose commit is not on `main`,
+- runs the tests and builds the WASM packages.
+
+`publish` runs once `build` has passed and the `release` environment has been
+approved. It:
+
+- creates the tag, on the Actions-tab path,
+- creates the GitHub Release with notes extracted from `CHANGELOG.md` and the
+  WASM packages `build` made,
 - publishes `budoux-phf-rs` to crates.io (via OIDC).
+
+The split is there because building means running other people's code: the
+toolchain installer, `wasm-pack` and the crates it is built from, the
+`wasm-bindgen` and `wasm-opt` binaries it downloads. In a single job all of
+that ran next to the crates.io token. Now `publish` takes only the WASM
+packages from `build` — it works out the version, the tag and the release notes
+again from its own checkout — so a compromised build tool can spoil the WASM
+packages of that release, and nothing else.
 
 ## Re-running a failed release
 
-If a release job fails after the tag already exists, fix the cause and re-run
-the workflow manually from the Actions tab against the **tag ref** (`v0.1.9`).
+If only `publish` failed, and for a reason outside the repository, use *Re-run
+failed jobs* on that run: it keeps the packages `build` made and carries on,
+finding the tag and the release it already created.
+
+Otherwise fix the cause and re-run the workflow manually from the Actions tab
+against the **tag ref** (`v0.1.9`).
 The `skip_publish` input skips the crates.io publish for testing. If the crate
 was already published, that step will fail — re-run only the parts that are
 still pending, or cut a new patch version.
@@ -95,9 +118,9 @@ Note that a re-run reads the workflow from the tag it runs against, so a fix
 pushed to `main` does not reach a tag that was already cut. Fixes to
 `release.yml` only take effect from the next tag onward.
 
-Tag creation and the release live in the same job on purpose. Splitting them —
-one workflow to create the tag, another triggered by the tag push — does not
-work: [a tag pushed with `GITHUB_TOKEN` does not start another workflow
+Tag creation and the release live in the same workflow run on purpose.
+Splitting them — one workflow to create the tag, another triggered by the tag
+push — does not work: [a tag pushed with `GITHUB_TOKEN` does not start another workflow
 run](https://docs.github.com/en/actions/concepts/security/github_token), so the
 release would never fire without adding a PAT or App token to the repository.
 

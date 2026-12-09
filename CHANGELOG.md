@@ -10,6 +10,16 @@ All notable changes to this project will be documented in this file.
   tag. `main` now takes changes only through pull requests, so the release
   commit is merged through one and the tag goes on the commit that lands on
   `main`. The steps are in `RELEASING.md`
+- The release workflow refuses a pushed tag whose commit is not on `main`
+
+### Security
+
+- The release workflow builds and publishes in separate jobs. The toolchain
+  installer, `wasm-pack`, the binaries it downloads and the tests now run with a
+  read-only token, outside the `release` environment; only the job that tags,
+  creates the GitHub Release and publishes to crates.io holds `contents: write`
+  and the crates.io OIDC token, and it takes nothing from the build but the
+  WASM packages
 
 ## [0.2.0] - 2026-11-30
 
