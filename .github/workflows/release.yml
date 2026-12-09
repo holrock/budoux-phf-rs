@@ -132,6 +132,13 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     environment: release
+    # One at a time, whichever ref each run is for. Two of these overlapping on
+    # one version would each take the other's half-made release for the remains
+    # of a failed attempt. A second one waits; it is not cancelled unless a
+    # third arrives while it waits.
+    concurrency:
+      group: release-publish
+      cancel-in-progress: false
     permissions:
       contents: write   # create the tag and the GitHub Release (no source pushes)
       id-token: write   # crates.io OIDC
@@ -191,7 +198,10 @@ jobs:
     #
     # A draft is an attempt that was cut off: gh creates the release as a draft,
     # uploads the packages and only then publishes it. Nothing has seen it and
-    # its packages may be incomplete, so it is deleted and made again.
+    # its packages may be incomplete, so it is deleted and made again. That does
+    # not cost the tag name. A release becomes immutable when it is published,
+    # and it is a deleted immutable release whose tag name cannot be reused
+    # (GitHub docs, "Immutable releases"); a draft has not got that far.
     #
     # A published release is kept. Under immutable releases its assets can never
     # be added to, so the recovery is best-effort: always set the notes (title

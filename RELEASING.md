@@ -122,9 +122,10 @@ pushed to `main` does not reach a tag that was already cut. Fixes to
 
 Tag creation and the release live in the same workflow run on purpose.
 Splitting them — one workflow to create the tag, another triggered by the tag
-push — does not work: [a tag pushed with `GITHUB_TOKEN` does not start another workflow
-run](https://docs.github.com/en/actions/concepts/security/github_token), so the
-release would never fire without adding a PAT or App token to the repository.
+push — does not work: [a tag pushed with `GITHUB_TOKEN` does not start another
+workflow run](https://docs.github.com/en/actions/concepts/security/github_token),
+so the release would never fire without adding a PAT or App token to the
+repository.
 
 If the release was already published from the UI, the workflow updates its
 notes and warns instead of failing, so the crates.io publish still runs. The
@@ -135,7 +136,13 @@ the next one.
 A release left by an earlier attempt of the job needs nothing from you. If that
 attempt published it, the re-run finds it with its packages and goes on. If the
 attempt was cut off while the release was still a draft, the re-run deletes the
-draft and creates the release again.
+draft and creates the release again. It does that to any draft for the tag,
+one saved by hand on the Releases page included.
+
+Only one `publish` job runs at a time, across all runs of the workflow. If a
+release sits waiting without asking for approval, or without starting once
+approved, look for an older run of the workflow that is still open and reject
+or cancel it.
 
 ## Releases from a maintenance branch
 
