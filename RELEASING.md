@@ -15,7 +15,7 @@ standard subsections (`Added`, `Changed`, `Fixed`, `Security`, …).
 
 ## Cutting a release
 
-1. Make sure `main` is up to date and the working tree is clean, then run:
+1. Start a branch from an up-to-date `main` with a clean working tree, then run:
 
    ```bash
    scripts/release.sh 0.1.9      # the new X.Y.Z version
@@ -33,12 +33,24 @@ standard subsections (`Added`, `Changed`, `Fixed`, `Security`, …).
    git show
    ```
 
-3. Get the commit onto `main`, then start the release one of two ways.
-
-   **Push the tag:**
+3. Get the commit onto `main` through a pull request. `main` takes no direct
+   pushes, so push the branch, open the PR and merge it once CI has passed:
 
    ```bash
-   git push && git push origin v0.1.9
+   git push -u origin HEAD
+   ```
+
+   Then start the release one of two ways.
+
+   **Push the tag.** The tag `release.sh` made points at the commit on your
+   branch, and a squash or rebase merge puts a different commit on `main`. Move
+   the tag onto what was merged first, so the release is cut from a commit that
+   is on `main`:
+
+   ```bash
+   git fetch origin
+   git tag -f v0.1.9 origin/main   # if nothing else has landed since the merge
+   git push origin v0.1.9
    ```
 
    **Or run the workflow against `main`:** from the Actions tab, *Release* →

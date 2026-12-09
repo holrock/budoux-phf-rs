@@ -8,9 +8,10 @@ set -euo pipefail
 #   - promote the CHANGELOG "[Unreleased]" section to "[VERSION] - <date>"
 #   - commit everything as "release: vVERSION" and create tag vVERSION
 #
-# Nothing is pushed. Review, then:
-#   git push && git push origin vVERSION
-# The tag push triggers .github/workflows/release.yml (build/test/publish only).
+# Nothing is pushed. Run it on a branch: main takes no direct pushes, so the
+# commit reaches it through a pull request. RELEASING.md has the steps from
+# there; the release itself is .github/workflows/release.yml (build/test/publish
+# only), started by pushing the tag or from the Actions tab.
 
 usage() {
   echo "Usage: $0 <version>"
@@ -120,6 +121,7 @@ git commit -m "release: $TAG"
 git tag "$TAG"
 
 echo
-echo "Prepared $TAG. Review the commit, then push to trigger the release workflow:"
+echo "Prepared $TAG. Review the commit, then get it onto main through a pull request:"
 echo "  git show"
-echo "  git push && git push origin $TAG"
+echo "  git push -u origin HEAD"
+echo "Once it is merged, start the release as RELEASING.md describes."
