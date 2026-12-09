@@ -84,15 +84,19 @@ which has two jobs.
   `CHANGELOG.md` has a section for it and that the install snippets in
   `README.md` ask for it (fails fast otherwise),
 - on the tag path, refuses a tag whose commit is not on `main`,
-- runs the tests and builds the WASM packages.
+- runs the tests, then packs the crate as `cargo publish` will and builds what
+  it packed,
+- builds the WASM packages.
 
 `publish` runs once `build` has passed and the `release` environment has been
 approved. It:
 
 - creates the tag, on the Actions-tab path,
+- checks that the tag still names the commit `build` built, and stops if it
+  has moved,
 - creates the GitHub Release with notes extracted from `CHANGELOG.md` and the
   WASM packages `build` made,
-- publishes `budoux-phf-rs` to crates.io (via OIDC).
+- publishes `budoux-phf-rs` to crates.io (via OIDC), without building it again.
 
 The split is there because building means running other people's code: the
 toolchain installer, `wasm-pack` and the crates it is built from, the
@@ -100,7 +104,10 @@ toolchain installer, `wasm-pack` and the crates it is built from, the
 that ran next to the crates.io token. Now `publish` takes only the WASM
 packages from `build` — it works out the version, the tag and the release notes
 again from its own checkout — so a compromised build tool can spoil the WASM
-packages of that release, and nothing else.
+packages of that release, and nothing else. `publish` itself installs nothing
+and compiles nothing: it uses the `cargo` that comes with the runner image and
+uploads the crate with `--no-verify`, which is why `build` has to have packed
+and built the crate first.
 
 ## Re-running a failed release
 

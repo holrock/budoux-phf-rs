@@ -105,6 +105,12 @@ jobs:
     # package of its own.
     - name: Run tests
       run: cargo test --locked --package budoux-phf-rs --all-features
+    # The crate as `cargo publish` will pack it, built from the packed files.
+    # The publish job uploads without building, and by the time it does the tag
+    # and an immutable release exist: a crate that does not package has to fail
+    # here, while failing costs nothing.
+    - name: Package the crate
+      run: cargo package --locked --package budoux-phf-rs
     - name: Build wasm packages (full + per-language, web + bundler)
       run: scripts/build-wasm.sh
     - name: Package wasm artifacts
@@ -124,9 +130,11 @@ jobs:
         compression-level: 0   # they are zips already
 
   # The only job with anything to lose, and it waits on the `release`
-  # environment for approval. It runs the repository's own scripts, gh, and
-  # cargo on the crate being published; from the build job it takes the wasm
-  # packages and nothing else - not the version, not the tag name, not the
+  # environment for approval. It installs nothing and builds nothing: it runs
+  # the repository's own scripts, gh, and the cargo that comes with the runner
+  # image, which packs the crate and uploads it without compiling it - the
+  # build job has built that package already. From the build job it takes the
+  # wasm packages and nothing else - not the version, not the tag name, not the
   # release notes, all of which it works out again from its own checkout.
   publish:
     needs: build
@@ -148,6 +156,10 @@ jobs:
         persist-credentials: false
     - name: Derive the version
       run: scripts/release-version.sh >> "$GITHUB_ENV"
+    # Asked for now, while nothing has been written: the last step needs it,
+    # and comes after the tag and the release.
+    - name: Check the runner has cargo
+      run: cargo --version
     # Outside the checkout, so nothing in the artifact can land on a file that
     # a later step runs or publishes.
     - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
@@ -190,6 +202,27 @@ jobs:
             -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA"
           echo "Created $TAG at $GITHUB_SHA."
         fi
+    # The crate and the wasm packages come from GITHUB_SHA, but the release is
+    # attached to the tag, wherever it is by now. On the tag path it was pushed
+    # before the build and the approval, and nothing stops it moving in between.
+    # A release on a moved tag would show source that is not what was published,
+    # and once the release is published the tag cannot be moved back.
+    - name: Check the tag names the commit that was built
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        if ! at="$(gh api "repos/$GITHUB_REPOSITORY/commits/tags/$TAG" --jq .sha)"; then
+          echo "Could not find the commit $TAG names; this run built $GITHUB_SHA."
+          echo "This run has released nothing. If the tag was deleted, see who did before starting again."
+          exit 1
+        fi
+        if [ "$at" != "$GITHUB_SHA" ]; then
+          echo "$TAG names $at, but this run built $GITHUB_SHA."
+          echo "The tag has moved since this run started. This run has released nothing;"
+          echo "see who moved it before starting again."
+          exit 1
+        fi
+        echo "$TAG names $GITHUB_SHA."
 
     # The tag may already carry a release: cutting the tag from the Releases UI
     # creates one, and so does an earlier attempt of this job that got this far.
@@ -248,17 +281,21 @@ jobs:
             fi
           fi
         else
+          # --verify-tag: never let gh make the tag itself, which it would
+          # put on the default branch's head.
           gh release create "$TAG" \
+            --verify-tag \
             --title "$TAG" \
             --notes-file "$notes" \
             "${assets[@]}"
         fi
-    - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8  # stable
-      if: ${{ !inputs.skip_publish }}
     - uses: rust-lang/crates-io-auth-action@bbd81622f20ce9e2dd9622e3218b975523e45bbe  # v1.0.4
       id: auth
       if: ${{ !inputs.skip_publish }}
-    - run: cargo publish --locked --package budoux-phf-rs
+    # --no-verify: the build job built this package ("Package the crate"). Not
+    # compiling here keeps the dependencies' build scripts and proc macros, if
+    # the crate ever has any, away from the token.
+    - run: cargo publish --locked --no-verify --package budoux-phf-rs
       if: ${{ !inputs.skip_publish }}
       env:
         CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
