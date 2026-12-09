@@ -187,12 +187,17 @@ jobs:
     # The tag may already carry a release: cutting the tag from the Releases UI
     # creates one, and so does an earlier attempt of this job that got this far.
     # `gh release create` fails outright on that, which used to strand the
-    # crates.io publish below. Under immutable releases the assets of a
-    # published release can never be added to, so the recovery here is
-    # best-effort: always set the notes (title and notes stay editable), upload
-    # whichever packages the release lacks, and warn rather than fail if that is
-    # refused. A release that has them all is this job's own earlier attempt,
-    # and needs neither the upload nor a warning.
+    # crates.io publish below.
+    #
+    # A draft is an attempt that was cut off: gh creates the release as a draft,
+    # uploads the packages and only then publishes it. Nothing has seen it and
+    # its packages may be incomplete, so it is deleted and made again.
+    #
+    # A published release is kept. Under immutable releases its assets can never
+    # be added to, so the recovery is best-effort: always set the notes (title
+    # and notes stay editable), upload whichever packages it lacks, and warn
+    # rather than fail if that is refused. One that has them all is this job's
+    # own earlier attempt, and needs neither the upload nor a warning.
     - name: Create or update the GitHub Release
       env:
         GH_TOKEN: ${{ github.token }}
@@ -204,7 +209,17 @@ jobs:
           ls -la "$RUNNER_TEMP/wasm-packages" || true
           exit 1
         fi
-        if have="$(gh release view "$TAG" --json assets --jq '.assets[].name' 2>/dev/null)"; then
+        # Listed rather than fetched by tag, which does not return drafts. The
+        # newest hundred are enough: the release being made is the newest.
+        releases="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100")"
+        for id in $(jq -r --arg tag "$TAG" '.[] | select(.tag_name == $tag and .draft) | .id' <<<"$releases"); do
+          echo "Release $TAG is a draft (id $id), left by an attempt that was cut off. Deleting it to start again."
+          gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
+        done
+        published="$(jq -c --arg tag "$TAG" '[.[] | select(.tag_name == $tag and (.draft | not))][0] // empty' <<<"$releases")"
+        if [ -n "$published" ]; then
+          # A package counts only once its upload has finished.
+          have="$(jq -r '.assets[] | select(.state == "uploaded") | .name' <<<"$published")"
           gh release edit "$TAG" --title "$TAG" --notes-file "$notes"
           missing=()
           for asset in "${assets[@]}"; do
@@ -215,7 +230,7 @@ jobs:
           else
             echo "::warning::Release $TAG already exists - not created by this run -" \
                  "and lacks ${#missing[@]} of ${#assets[@]} wasm packages."
-            if ! gh release upload "$TAG" "${missing[@]}"; then
+            if ! gh release upload "$TAG" "${missing[@]}" --clobber; then
               echo "::warning::Could not attach the wasm packages to $TAG." \
                    "A published immutable release cannot take new assets;" \
                    "build them with scripts/build-wasm.sh, or cut the next tag" \
