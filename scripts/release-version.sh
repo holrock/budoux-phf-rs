@@ -27,7 +27,9 @@ if [ "$GITHUB_REF_TYPE" = tag ]; then
   VERSION="${TAG#v}"
   source="tag $TAG"
 else
-  VERSION="$(grep -m1 '^version = ' lib/Cargo.toml | sed -E 's/^version = "(.*)"/\1/')"
+  # `|| true`: with no such line, let the check below say so, rather than
+  # have pipefail end the script here without a word.
+  VERSION="$(grep -m1 '^version = ' lib/Cargo.toml | sed -E 's/^version = "(.*)"/\1/' || true)"
   TAG="v$VERSION"
   source="lib/Cargo.toml on $GITHUB_REF_NAME"
 fi

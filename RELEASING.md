@@ -108,8 +108,10 @@ If only `publish` failed, and for a reason outside the repository, use *Re-run
 failed jobs* on that run: it keeps the packages `build` made and carries on,
 finding the tag and the release it already created.
 
-Otherwise fix the cause and re-run the workflow manually from the Actions tab
-against the **tag ref** (`v0.1.9`).
+Otherwise fix the cause first. If the tag does not exist yet — `build` failed
+on a run started from the Actions tab, and `publish` is what creates the tag —
+run the workflow against `main` again. If the tag already exists, re-run the
+workflow manually from the Actions tab against the **tag ref** (`v0.1.9`).
 The `skip_publish` input skips the crates.io publish for testing. If the crate
 was already published, that step will fail — re-run only the parts that are
 still pending, or cut a new patch version.
@@ -129,6 +131,30 @@ attempt of the job), the workflow updates its notes and warns instead of
 failing, so the crates.io publish still runs. The WASM packages cannot be
 attached to it — build them locally with `scripts/build-wasm.sh` if they are
 needed for that version, or ship them with the next one.
+
+## Releases from a maintenance branch
+
+Not supported. Every release is cut from `main`: `build` refuses a tag whose
+commit is not on it, the Actions-tab path refuses any other branch, and the
+`release` environment admits only `main` and `v*` tags.
+
+Should an older line ever need a patch release (say 0.2.x after 0.3.0), these
+are the things to change, and none of them is hard to do then:
+
+- Pick a branch name that follows from the version, such as `0.2.x`, so that a
+  tag says which branch it has to be on.
+- The workflow that runs for a tag is the copy at the tagged commit. Make the
+  changes on the maintenance branch, not only on `main` — and a branch cut from
+  a tag older than the `build`/`publish` split needs that split brought over too.
+- In `release.yml`, accept a tag on that branch in *Check the tagged commit is
+  on the default branch*, and pass `--latest=false` to `gh release create`, or
+  the patch release is shown as the latest one.
+- Extend the `main` ruleset (pull request and `check` required) to the branch.
+  Without it the branch takes direct pushes, and CI runs only on pull requests
+  into it. To release from the Actions tab as well, allow the branch in the
+  `release` environment.
+- `scripts/release.sh` refuses to run on the default branch only; refuse the
+  maintenance branch too.
 
 ## Notes
 

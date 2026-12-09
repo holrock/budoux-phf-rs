@@ -161,19 +161,23 @@ jobs:
     # Deliberately after the build: a failed run leaves no stray tag behind.
     # This is the only thing the job writes to the repository, and it writes a
     # pointer to the commit that was just built - never the commit's contents.
-    # A tag already on this commit is this job's own, from an attempt that
-    # failed further down, so that "Re-run failed jobs" can pick up from there.
+    # On a re-run, a tag already on this commit is this job's own, from the
+    # attempt that failed further down: "Re-run failed jobs" picks up from
+    # there. On a first attempt nothing of this run's can exist yet, so a tag
+    # found then is somebody else's release of this commit, and this one stops.
     - name: Create the tag
       if: github.ref_type != 'tag'
       env:
         GH_TOKEN: ${{ github.token }}
       run: |
         if sha="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq .object.sha 2>/dev/null)"; then
-          if [ "$sha" != "$GITHUB_SHA" ]; then
-            echo "Tag $TAG already exists, at $sha - not at $GITHUB_SHA, which this run built."
+          if [ "$sha" = "$GITHUB_SHA" ] && [ "$GITHUB_RUN_ATTEMPT" -gt 1 ]; then
+            echo "$TAG is already at $GITHUB_SHA, from an earlier attempt of this run."
+          else
+            echo "Tag $TAG already exists, at $sha, and this run did not create it."
+            echo "Re-run this workflow against the $TAG ref to retry that release."
             exit 1
           fi
-          echo "$TAG is already at $GITHUB_SHA."
         else
           gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
             -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA"
@@ -185,8 +189,10 @@ jobs:
     # `gh release create` fails outright on that, which used to strand the
     # crates.io publish below. Under immutable releases the assets of a
     # published release can never be added to, so the recovery here is
-    # best-effort: always set the notes (title and notes stay editable), try the
-    # upload, and warn rather than fail if it is refused.
+    # best-effort: always set the notes (title and notes stay editable), upload
+    # whichever packages the release lacks, and warn rather than fail if that is
+    # refused. A release that has them all is this job's own earlier attempt,
+    # and needs neither the upload nor a warning.
     - name: Create or update the GitHub Release
       env:
         GH_TOKEN: ${{ github.token }}
@@ -198,14 +204,23 @@ jobs:
           ls -la "$RUNNER_TEMP/wasm-packages" || true
           exit 1
         fi
-        if gh release view "$TAG" >/dev/null 2>&1; then
-          echo "::warning::Release $TAG already exists - it was not created by this job."
+        if have="$(gh release view "$TAG" --json assets --jq '.assets[].name' 2>/dev/null)"; then
           gh release edit "$TAG" --title "$TAG" --notes-file "$notes"
-          if ! gh release upload "$TAG" "${assets[@]}" --clobber; then
-            echo "::warning::Could not attach the wasm packages to $TAG." \
-                 "A published immutable release cannot take new assets;" \
-                 "build them with scripts/build-wasm.sh, or cut the next tag" \
-                 "with 'git push origin <tag>' so this job creates the release."
+          missing=()
+          for asset in "${assets[@]}"; do
+            grep -qxF -- "$(basename "$asset")" <<<"$have" || missing+=("$asset")
+          done
+          if [ "${#missing[@]}" -eq 0 ]; then
+            echo "Release $TAG already exists with every wasm package; its notes are up to date."
+          else
+            echo "::warning::Release $TAG already exists - not created by this run -" \
+                 "and lacks ${#missing[@]} of ${#assets[@]} wasm packages."
+            if ! gh release upload "$TAG" "${missing[@]}"; then
+              echo "::warning::Could not attach the wasm packages to $TAG." \
+                   "A published immutable release cannot take new assets;" \
+                   "build them with scripts/build-wasm.sh, or cut the next tag" \
+                   "with 'git push origin <tag>' so this job creates the release."
+            fi
           fi
         else
           gh release create "$TAG" \
