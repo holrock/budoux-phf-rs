@@ -92,8 +92,8 @@ which has two jobs.
 approved. It:
 
 - creates the tag, on the Actions-tab path,
-- checks that the tag still names the commit `build` built, and stops if it
-  has moved,
+- on the tag path, checks that the tag still names the commit `build` built,
+  and stops if it has moved,
 - creates the GitHub Release with notes extracted from `CHANGELOG.md` and the
   WASM packages `build` made,
 - publishes `budoux-phf-rs` to crates.io (via OIDC), without building it again.

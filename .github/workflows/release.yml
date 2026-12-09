@@ -206,12 +206,15 @@ jobs:
             -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA"
           echo "Created $TAG at $GITHUB_SHA."
         fi
-    # The crate and the wasm packages come from GITHUB_SHA, but the release is
-    # attached to the tag, wherever it is by now. On the tag path it was pushed
-    # before the build and the approval, and nothing stops it moving in between.
-    # A release on a moved tag would show source that is not what was published,
-    # and once the release is published the tag cannot be moved back.
+    # Only for the tag path; on the other, the step above has just put the tag
+    # on this commit or found it there. The crate and the wasm packages come
+    # from GITHUB_SHA, but the release is attached to the tag, wherever it is by
+    # now, and a pushed tag has been there since before the build and the
+    # approval, with nothing to stop it moving. A release on a moved tag would
+    # show source that is not what was published, and once the release is
+    # published the tag cannot be moved back.
     - name: Check the tag names the commit that was built
+      if: github.ref_type == 'tag'
       env:
         GH_TOKEN: ${{ github.token }}
       run: |
