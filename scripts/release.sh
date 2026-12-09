@@ -6,11 +6,14 @@ set -euo pipefail
 #   - refresh Cargo.lock
 #   - point the README's install snippets at the new X.Y
 #   - promote the CHANGELOG "[Unreleased]" section to "[VERSION] - <date>"
-#   - commit everything as "release: vVERSION" and create tag vVERSION
+#   - commit everything as "release: vVERSION"
 #
-# Nothing is pushed. Review, then:
-#   git push && git push origin vVERSION
-# The tag push triggers .github/workflows/release.yml (build/test/publish only).
+# Nothing is pushed and no tag is made. Run it on a branch: main takes no direct
+# pushes, so the commit reaches it through a pull request, and the tag belongs
+# on the commit that merge puts on main, which does not exist yet.
+# RELEASING.md has the steps from there; the release itself is
+# .github/workflows/release.yml (build/test/publish only), started by pushing
+# the tag or from the Actions tab.
 
 usage() {
   echo "Usage: $0 <version>"
@@ -35,6 +38,21 @@ CHANGELOG="CHANGELOG.md"
 README="README.md"
 
 # Preconditions.
+# The default branch as origin names it; a clone that never recorded it (one
+# made with `git init` + `git remote add`) falls back to main.
+DEFAULT_BRANCH="$(git symbolic-ref -q --short refs/remotes/origin/HEAD || true)"
+DEFAULT_BRANCH="${DEFAULT_BRANCH#origin/}"
+DEFAULT_BRANCH="${DEFAULT_BRANCH:-main}"
+BRANCH="$(git symbolic-ref -q --short HEAD || true)"
+if [ -z "$BRANCH" ]; then
+  echo "Error: HEAD is detached. Start a branch for the release commit first."
+  exit 1
+fi
+if [ "$BRANCH" = "$DEFAULT_BRANCH" ]; then
+  echo "Error: on $DEFAULT_BRANCH, which takes no direct pushes."
+  echo "Start a branch for the release commit first:  git switch -c release-$TAG"
+  exit 1
+fi
 if ! git diff --quiet || ! git diff --cached --quiet; then
   echo "Error: working tree is not clean. Commit or stash changes first."
   exit 1
@@ -114,12 +132,13 @@ cat "$CHANGELOG_TMP" > "$CHANGELOG"
 rm -f "$CHANGELOG_TMP"
 echo "Promoted CHANGELOG [Unreleased] -> [$VERSION] - $TODAY"
 
-# One commit, one tag.
+# One commit. No tag: see the header.
 git add lib/Cargo.toml wasm/Cargo.toml Cargo.lock "$CHANGELOG" "$README"
 git commit -m "release: $TAG"
-git tag "$TAG"
 
 echo
-echo "Prepared $TAG. Review the commit, then push to trigger the release workflow:"
+echo "Committed the release of $TAG on $BRANCH. Review it, then get it onto"
+echo "$DEFAULT_BRANCH through a pull request:"
 echo "  git show"
-echo "  git push && git push origin $TAG"
+echo "  git push -u origin HEAD"
+echo "Once it is merged, start the release as RELEASING.md describes."
